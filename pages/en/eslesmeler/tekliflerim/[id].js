@@ -13,8 +13,12 @@ export default function OfferDetail() {
   const [note, setNote] = useState("");
   const [date, setDate] = useState("");
   const [authorized, setAuthorized] = useState(false);
+
+  const [relatedRecord, setRelatedRecord] = useState(null);
+  const [relatedRecordType, setRelatedRecordType] = useState("");
   const [requestTitle, setRequestTitle] = useState("");
   const [offererName, setOffererName] = useState("");
+  const [tripOwnerName, setTripOwnerName] = useState("");
 
   const todayStr = new Date().toISOString().split("T")[0];
 
@@ -25,31 +29,73 @@ export default function OfferDetail() {
       const docRef = doc(db, "teklifler", id);
       const docSnap = await getDoc(docRef);
 
-      if (docSnap.exists()) {
-        const data = docSnap.data();
+      if (!docSnap.exists()) return;
 
-        setOffer(data);
-        setPrice(data.fiyat?.toString() || "");
-        setNote(data.not || "");
-        setDate(data.tarih || "");
+      const data = docSnap.data();
 
-        const user = auth.currentUser;
-        if (user && user.uid === data.teklifVerenId) {
-          setAuthorized(true);
+      setOffer(data);
+      setPrice(data.fiyat?.toString() || "");
+      setNote(data.not || "");
+      setDate(data.tarih || "");
+
+      const user = auth.currentUser;
+      setAuthorized(
+        !!user && user.uid === data.teklifVerenId
+      );
+
+      // Related request information
+      if (data.talepId) {
+        const requestRef = doc(db, "talepler", data.talepId);
+        const requestSnap = await getDoc(requestRef);
+
+        if (requestSnap.exists()) {
+          const requestData = requestSnap.data();
+
+          setRelatedRecord(requestData);
+          setRelatedRecordType("Request");
+          setRequestTitle(
+            requestData.baslik || "Request Title"
+          );
         }
+      }
 
-        if (data.talepId) {
-          const requestRef = doc(db, "talepler", data.talepId);
-          const requestSnap = await getDoc(requestRef);
+      // Related trip information
+      else if (data.yolculukId) {
+        const tripRef = doc(db, "yolculuklar", data.yolculukId);
+        const tripSnap = await getDoc(tripRef);
 
-          if (requestSnap.exists()) {
-            setRequestTitle(
-              requestSnap.data().baslik || "Request Title"
+        if (tripSnap.exists()) {
+          const tripData = tripSnap.data();
+
+          setRelatedRecord(tripData);
+          setRelatedRecordType("Trip");
+
+          if (tripData.kullaniciId) {
+            const ownerRef = doc(
+              db,
+              "kullanicilar",
+              tripData.kullaniciId
             );
+
+            const ownerSnap = await getDoc(ownerRef);
+
+            if (ownerSnap.exists()) {
+              setTripOwnerName(
+                ownerSnap.data().adSoyad || "Unknown"
+              );
+            }
           }
         }
+      }
 
-        const userRef = doc(db, "kullanicilar", data.teklifVerenId);
+      // Offer owner information
+      if (data.teklifVerenId) {
+        const userRef = doc(
+          db,
+          "kullanicilar",
+          data.teklifVerenId
+        );
+
         const userSnap = await getDoc(userRef);
 
         if (userSnap.exists()) {
@@ -70,7 +116,7 @@ export default function OfferDetail() {
   const handleUpdate = async (e) => {
     e.preventDefault();
 
-    if (date && new Date(date) < new Date(todayStr)) {
+    if (date && date < todayStr) {
       alert("The delivery date cannot be earlier than today.");
       return;
     }
@@ -92,19 +138,61 @@ export default function OfferDetail() {
 
   if (!offer) return <p className="p-4">Loading...</p>;
 
-  const offerType = offer?.talepId ? "Request" : "Trip";
+  const relatedTitle =
+    relatedRecord?.baslik ||
+    (relatedRecordType === "Trip"
+      ? `${relatedRecord?.kalkis || ""} → ${relatedRecord?.varis || ""}`
+      : requestTitle || "-");
 
   return (
     <div className="p-4 max-w-xl mx-auto">
       <div className="bg-gray-50 border p-4 rounded mb-6 space-y-2">
-        <p>
-          <strong>{offerType}:</strong>{" "}
-          {offer?.talepId ? requestTitle : " "}
-        </p>
 
         <p>
-          <strong>Offer Owner:</strong> {offererName || "-"}
+          <strong>{relatedRecordType || "Related record"}:</strong>{" "}
+          {relatedTitle}
         </p>
+
+        {relatedRecord?.aciklama && (
+          <p>
+            <strong>Description:</strong>{" "}
+            {relatedRecord.aciklama}
+          </p>
+        )}
+
+        {relatedRecord?.kalkis && (
+          <p>
+            <strong>Departure:</strong> {relatedRecord.kalkis}
+          </p>
+        )}
+
+        {relatedRecord?.varis && (
+          <p>
+            <strong>Destination:</strong> {relatedRecord.varis}
+          </p>
+        )}
+
+        {relatedRecord?.tarih && (
+          <p>
+            <strong>Trip Date:</strong> {relatedRecord.tarih}
+          </p>
+        )}
+
+        {relatedRecord?.not && (
+          <p>
+            <strong>Trip Note:</strong> {relatedRecord.not}
+          </p>
+        )}
+
+        <p>
+          <strong>Offer Provider:</strong> {offererName || "-"}
+        </p>
+
+        {relatedRecordType === "Trip" && (
+          <p>
+            <strong>Trip Owner:</strong> {tripOwnerName || "-"}
+          </p>
+        )}
 
         {offer.tarih && (
           <p>
