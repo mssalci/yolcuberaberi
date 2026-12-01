@@ -61,17 +61,31 @@ export default function MyOffers() {
             const matchData = matchDoc.data();
 
             const requestDoc = matchData.talepId
-              ? await getDoc(doc(db, "talepler", matchData.talepId))
-              : null;
+  ? await getDoc(doc(db, "talepler", matchData.talepId))
+  : null;
 
-            matchesArr.push({
-              id: matchDoc.id,
-              type: matchData.talepId ? "request" : "unknown",
-              request: requestDoc?.exists()
-                ? { id: requestDoc.id, ...requestDoc.data() }
-                : null,
-              offer: { id: offerDoc.id, ...offerData },
-            });
+const tripDoc = matchData.yolculukId
+  ? await getDoc(doc(db, "yolculuklar", matchData.yolculukId))
+  : null;
+
+matchesArr.push({
+  id: matchDoc.id,
+  type: matchData.talepId
+    ? "request"
+    : matchData.yolculukId
+    ? "trip"
+    : "unknown",
+
+  request: requestDoc?.exists()
+    ? { id: requestDoc.id, ...requestDoc.data() }
+    : null,
+
+  trip: tripDoc?.exists()
+    ? { id: tripDoc.id, ...tripDoc.data() }
+    : null,
+
+  offer: { id: offerDoc.id, ...offerData },
+});
           }
         }
 
@@ -160,17 +174,29 @@ export default function MyOffers() {
               className="border p-4 rounded bg-white shadow space-y-2"
             >
               {match.type === "request" && match.request ? (
-                <>
-                  <p className="font-semibold">
-                    Request Title: {match.request.baslik || "-"}
-                  </p>
-                  <p className="text-sm text-gray-600">
-                    Request Description: {match.request.aciklama || "-"}
-                  </p>
-                </>
-              ) : (
-                <p>Unknown match type</p>
-              )}
+  <>
+    <p className="font-semibold">
+      Request Title: {match.request.baslik || "-"}
+    </p>
+    <p className="text-sm text-gray-600">
+      Request Description: {match.request.aciklama || "-"}
+    </p>
+  </>
+) : match.type === "trip" && match.trip ? (
+  <>
+    <p className="font-semibold">
+      Trip: {match.trip.kalkis || "-"} → {match.trip.varis || "-"}
+    </p>
+    <p className="text-sm text-gray-600">
+      Date: {match.trip.tarih || "-"}
+    </p>
+    <p className="text-sm text-gray-600">
+      Note: {match.trip.not || "-"}
+    </p>
+  </>
+) : (
+  <p>Related request or trip information could not be found.</p>
+)}
 
               {match.offer && (
                 <>
