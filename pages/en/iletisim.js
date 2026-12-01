@@ -12,28 +12,54 @@ export default function Contact() {
   });
 
   const [success, setSuccess] = useState(false);
+  const [error, setError] = useState("");
+  const [sending, setSending] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    setSuccess(false);
+    setError("");
+    setSending(true);
+
+    let saved = false;
 
     try {
       // Save message to Firebase
       await addDoc(collection(db, "iletisimMesajlari"), {
         ...form,
-        tarih: Timestamp.now()
+        tarih: Timestamp.now(),
+        dil: "en"
       });
 
+      saved = true;
+
       // Send email
-      await fetch("/api/mail-gonder", {
+      const response = await fetch("/api/mail-gonder", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form)
       });
 
+      const result = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(result.message || "Email could not be sent.");
+      }
+
       setForm({ ad: "", email: "", mesaj: "" });
       setSuccess(true);
+
     } catch (err) {
-      console.error("An error occurred:", err);
+      console.error("Contact form error:", err);
+
+      setError(
+        saved
+          ? "Your message was saved, but the email could not be sent. Please try again later."
+          : "Your message could not be saved. Please try again."
+      );
+    } finally {
+      setSending(false);
     }
   };
 
@@ -73,6 +99,12 @@ export default function Contact() {
             </p>
           )}
 
+          {error && (
+            <p className="text-red-600 mb-4">
+              {error}
+            </p>
+          )}
+
           <form className="space-y-4" onSubmit={handleSubmit}>
             <input
               type="text"
@@ -109,9 +141,10 @@ export default function Contact() {
 
             <button
               type="submit"
-              className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700"
+              disabled={sending}
+              className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700 disabled:opacity-50"
             >
-              Send
+              {sending ? "Sending..." : "Send"}
             </button>
           </form>
         </div>
