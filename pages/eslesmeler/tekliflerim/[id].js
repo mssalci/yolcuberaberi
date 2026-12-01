@@ -13,7 +13,8 @@ export default function TeklifDetay() {
   const [tarih, setTarih] = useState("");
   const [yetkili, setYetkili] = useState(false);
   const [talepBaslik, setTalepBaslik] = useState("");
-  const [teklifVerenAd, setTeklifVerenAd] = useState("");
+const [ilgiliKayit, setIlgiliKayit] = useState(null);
+const [ilgiliKayitTipi, setIlgiliKayitTipi] = useState(""); const [teklifVerenAd, setTeklifVerenAd] = useState("");
 
   const todayStr = new Date().toISOString().split("T")[0];
 
@@ -35,12 +36,23 @@ export default function TeklifDetay() {
         }
 
         if (data.talepId) {
-          const talepRef = doc(db, "talepler", data.talepId);
-          const talepSnap = await getDoc(talepRef);
-          if (talepSnap.exists()) {
-            setTalepBaslik(talepSnap.data().baslik || "Talep Başlığı");
-          }
-        }
+  const talepRef = doc(db, "talepler", data.talepId);
+  const talepSnap = await getDoc(talepRef);
+
+  if (talepSnap.exists()) {
+    setIlgiliKayit(talepSnap.data());
+    setIlgiliKayitTipi("Talep");
+    setTalepBaslik(talepSnap.data().baslik || "Talep Başlığı");
+  }
+} else if (data.yolculukId) {
+  const yolculukRef = doc(db, "yolculuklar", data.yolculukId);
+  const yolculukSnap = await getDoc(yolculukRef);
+
+  if (yolculukSnap.exists()) {
+    setIlgiliKayit(yolculukSnap.data());
+    setIlgiliKayitTipi("Yolculuk");
+  }
+}
 
         const kullaniciRef = doc(db, "kullanicilar", data.teklifVerenId);
         const kullaniciSnap = await getDoc(kullaniciRef);
@@ -81,15 +93,32 @@ export default function TeklifDetay() {
 
   if (!teklif) return <p className="p-4">Yükleniyor...</p>;
 
-  const teklifTipi = teklif?.talepId ? "Talep" : "Yolculuk";
-
+  const teklifTipi = ilgiliKayitTipi || "İlgili kayıt";
   return (
     <div className="p-4 max-w-xl mx-auto">
       <div className="bg-gray-50 border p-4 rounded mb-6 space-y-2">
         <p>
-          <strong>{teklifTipi}:</strong>{" "}
-          {teklif?.talepId ? talepBaslik : " "}
-        </p>
+  <strong>{teklifTipi}:</strong>{" "}
+  {ilgiliKayit?.baslik || talepBaslik || "-"}
+</p>
+
+{ilgiliKayit?.aciklama && (
+  <p>
+    <strong>Açıklama:</strong> {ilgiliKayit.aciklama}
+  </p>
+)}
+
+{ilgiliKayit?.kalkisNoktasi && (
+  <p>
+    <strong>Kalkış:</strong> {ilgiliKayit.kalkisNoktasi}
+  </p>
+)}
+
+{ilgiliKayit?.varisNoktasi && (
+  <p>
+    <strong>Varış:</strong> {ilgiliKayit.varisNoktasi}
+  </p>
+)}
         <p><strong>Teklif Sahibi:</strong> {teklifVerenAd || "-"}</p>
         {teklif.tarih && <p><strong>Teslim Tarihi:</strong> {teklif.tarih}</p>}
         {teklif.kalkisUlke && (
