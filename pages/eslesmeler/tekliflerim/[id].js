@@ -2,15 +2,7 @@
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
 import { auth, db } from "../../../firebase/firebaseConfig";
-import {
-  doc,
-  getDoc,
-  updateDoc,
-  collection,
-  query,
-  where,
-  getDocs,
-} from "firebase/firestore";
+import { doc, getDoc, updateDoc } from "firebase/firestore";
 
 export default function TeklifDetay() {
   const router = useRouter();
@@ -47,26 +39,13 @@ export default function TeklifDetay() {
       setTarih(data.tarih || "");
 
       const user = auth.currentUser;
-      setYetkili(!!user && user.uid === data.teklifVerenId);
-
-      // İlgili talep veya yolculuk bilgisini bul
-      const eslesmeSnap = await getDocs(
-        query(
-          collection(db, "eslesmeler"),
-          where("teklifId", "==", id)
-        )
+      setYetkili(
+        !!user && user.uid === data.teklifVerenId
       );
 
-      const eslesmeData = !eslesmeSnap.empty
-        ? eslesmeSnap.docs[0].data()
-        : {};
-
-      const talepId = data.talepId || eslesmeData.talepId;
-      const yolculukId = data.yolculukId || eslesmeData.yolculukId;
-
-      // Talep bilgileri
-      if (talepId) {
-        const talepRef = doc(db, "talepler", talepId);
+      // İlgili talep bilgileri
+      if (data.talepId) {
+        const talepRef = doc(db, "talepler", data.talepId);
         const talepSnap = await getDoc(talepRef);
 
         if (talepSnap.exists()) {
@@ -74,13 +53,20 @@ export default function TeklifDetay() {
 
           setIlgiliKayit(talepData);
           setIlgiliKayitTipi("Talep");
-          setTalepBaslik(talepData.baslik || "Talep Başlığı");
+          setTalepBaslik(
+            talepData.baslik || "Talep Başlığı"
+          );
         }
       }
 
-      // Yolculuk bilgileri
-      else if (yolculukId) {
-        const yolculukRef = doc(db, "yolculuklar", yolculukId);
+      // İlgili yolculuk bilgileri
+      else if (data.yolculukId) {
+        const yolculukRef = doc(
+          db,
+          "yolculuklar",
+          data.yolculukId
+        );
+
         const yolculukSnap = await getDoc(yolculukRef);
 
         if (yolculukSnap.exists()) {
@@ -155,9 +141,7 @@ export default function TeklifDetay() {
     }
   };
 
-  if (!teklif) {
-    return <p className="p-4">Yükleniyor...</p>;
-  }
+  if (!teklif) return <p className="p-4">Yükleniyor...</p>;
 
   const ilgiliBaslik =
     ilgiliKayit?.baslik ||
