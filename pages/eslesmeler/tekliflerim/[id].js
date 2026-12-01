@@ -49,9 +49,25 @@ const [ilgiliKayitTipi, setIlgiliKayitTipi] = useState(""); const [teklifVerenAd
   const yolculukSnap = await getDoc(yolculukRef);
 
   if (yolculukSnap.exists()) {
-    setIlgiliKayit(yolculukSnap.data());
-    setIlgiliKayitTipi("Yolculuk");
+  const yolculukData = yolculukSnap.data();
+
+  setIlgiliKayit(yolculukData);
+  setIlgiliKayitTipi("Yolculuk");
+
+  const sahipRef = doc(
+    db,
+    "kullanicilar",
+    yolculukData.kullaniciId
+  );
+
+  const sahipSnap = await getDoc(sahipRef);
+
+  if (sahipSnap.exists()) {
+    setTeklifVerenAd(
+      sahipSnap.data().adSoyad || "Bilinmiyor"
+    );
   }
+}
 }
 
         const kullaniciRef = doc(db, "kullanicilar", data.teklifVerenId);
@@ -108,15 +124,27 @@ const [ilgiliKayitTipi, setIlgiliKayitTipi] = useState(""); const [teklifVerenAd
   </p>
 )}
 
-{ilgiliKayit?.kalkisNoktasi && (
+{ilgiliKayit?.kalkis && (
   <p>
-    <strong>Kalkış:</strong> {ilgiliKayit.kalkisNoktasi}
+    <strong>Kalkış:</strong> {ilgiliKayit.kalkis}
   </p>
 )}
 
-{ilgiliKayit?.varisNoktasi && (
+{ilgiliKayit?.varis && (
   <p>
-    <strong>Varış:</strong> {ilgiliKayit.varisNoktasi}
+    <strong>Varış:</strong> {ilgiliKayit.varis}
+  </p>
+)}
+
+{ilgiliKayit?.tarih && (
+  <p>
+    <strong>Yolculuk Tarihi:</strong> {ilgiliKayit.tarih}
+  </p>
+)}
+
+{ilgiliKayit?.not && (
+  <p>
+    <strong>Yolculuk Notu:</strong> {ilgiliKayit.not}
   </p>
 )}
         <p><strong>Teklif Sahibi:</strong> {teklifVerenAd || "-"}</p>
