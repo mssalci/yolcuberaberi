@@ -61,17 +61,31 @@ export default function Tekliflerim() {
             const esData = esDoc.data();
 
             const talepDoc = esData.talepId
-              ? await getDoc(doc(db, "talepler", esData.talepId))
-              : null;
+  ? await getDoc(doc(db, "talepler", esData.talepId))
+  : null;
 
-            eslesmelerArr.push({
-              id: esDoc.id,
-              tip: esData.talepId ? "talep" : "bilinmiyor",
-              talep: talepDoc?.exists()
-                ? { id: talepDoc.id, ...talepDoc.data() }
-                : null,
-              teklif: { id: teklifDoc.id, ...teklifData },
-            });
+const yolculukDoc = esData.yolculukId
+  ? await getDoc(doc(db, "yolculuklar", esData.yolculukId))
+  : null;
+
+eslesmelerArr.push({
+  id: esDoc.id,
+  tip: esData.talepId
+    ? "talep"
+    : esData.yolculukId
+    ? "yolculuk"
+    : "bilinmiyor",
+
+  talep: talepDoc?.exists()
+    ? { id: talepDoc.id, ...talepDoc.data() }
+    : null,
+
+  yolculuk: yolculukDoc?.exists()
+    ? { id: yolculukDoc.id, ...yolculukDoc.data() }
+    : null,
+
+  teklif: { id: teklifDoc.id, ...teklifData },
+});
           }
         }
 
@@ -148,17 +162,26 @@ export default function Tekliflerim() {
               className="border p-4 rounded bg-white shadow space-y-2"
             >
               {e.tip === "talep" && e.talep ? (
-                <>
-                  <p className="font-semibold">
-                    Talep Başlık: {e.talep.baslik || "-"}
-                  </p>
-                  <p className="text-sm text-gray-600">
-                    Talep Açıklama: {e.talep.aciklama || "-"}
-                  </p>
-                </>
-              ) : (
-                <p>Bilinmeyen eşleşme türü</p>
-              )}
+  <>
+    <p className="font-semibold">
+      Talep Başlık: {e.talep.baslik || "-"}
+    </p>
+    <p className="text-sm text-gray-600">
+      Talep Açıklama: {e.talep.aciklama || "-"}
+    </p>
+  </>
+) : e.tip === "yolculuk" && e.yolculuk ? (
+  <>
+    <p className="font-semibold">
+      Yolculuk: {e.yolculuk.baslik || e.yolculuk.baslangicNoktasi || "-"}
+    </p>
+    <p className="text-sm text-gray-600">
+      Yolculuk Açıklama: {e.yolculuk.aciklama || "-"}
+    </p>
+  </>
+) : (
+  <p>İlgili talep veya yolculuk bilgisi bulunamadı.</p>
+)}
 
               {e.teklif && (
                 <>
