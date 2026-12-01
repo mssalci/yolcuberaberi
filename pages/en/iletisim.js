@@ -43,7 +43,7 @@ export default function Contact() {
         <title>Contact | Yolcu Beraberi</title>
         <meta
           name="description"
-          content="Contact Yolcu Beraberi - ALONGO for questions, suggestions and collaboration opportunities."
+          content="Contact Yolcu Beraberi - ALONGET for questions, suggestions and collaboration opportunities."
         />
       </Head>
 
@@ -52,7 +52,7 @@ export default function Contact() {
 
         <p className="mb-4">
           For questions, suggestions or collaboration inquiries
-          regarding Yolcu Beraberi - ALONGO, you can reach us
+          regarding Yolcu Beraberi - ALONGET, you can reach us
           through the form below.
         </p>
 
