@@ -14,8 +14,9 @@ export default function TeklifDetay() {
   const [yetkili, setYetkili] = useState(false);
   const [talepBaslik, setTalepBaslik] = useState("");
 const [ilgiliKayit, setIlgiliKayit] = useState(null);
-const [ilgiliKayitTipi, setIlgiliKayitTipi] = useState(""); const [teklifVerenAd, setTeklifVerenAd] = useState("");
-
+const [ilgiliKayitTipi, setIlgiliKayitTipi] = useState(""); 
+  const [teklifVerenAd, setTeklifVerenAd] = useState("");
+const [yolculukSahibiAd, setYolculukSahibiAd] = useState("");
   const todayStr = new Date().toISOString().split("T")[0];
 
   const fetchTeklif = async () => {
@@ -63,9 +64,9 @@ const [ilgiliKayitTipi, setIlgiliKayitTipi] = useState(""); const [teklifVerenAd
   const sahipSnap = await getDoc(sahipRef);
 
   if (sahipSnap.exists()) {
-    setTeklifVerenAd(
-      sahipSnap.data().adSoyad || "Bilinmiyor"
-    );
+  setYolculukSahibiAd(
+    sahipSnap.data().adSoyad || "Bilinmiyor"
+  );
   }
 }
 }
@@ -115,8 +116,11 @@ const [ilgiliKayitTipi, setIlgiliKayitTipi] = useState(""); const [teklifVerenAd
       <div className="bg-gray-50 border p-4 rounded mb-6 space-y-2">
         <p>
   <strong>{teklifTipi}:</strong>{" "}
-  {ilgiliKayit?.baslik || talepBaslik || "-"}
-</p>
+{ilgiliKayit?.baslik ||
+  (ilgiliKayitTipi === "Yolculuk"
+    ? `${ilgiliKayit?.kalkis || ""} → ${ilgiliKayit?.varis || ""}`
+    : talepBaslik || "-")}
+  </p>
 
 {ilgiliKayit?.aciklama && (
   <p>
@@ -147,7 +151,13 @@ const [ilgiliKayitTipi, setIlgiliKayitTipi] = useState(""); const [teklifVerenAd
     <strong>Yolculuk Notu:</strong> {ilgiliKayit.not}
   </p>
 )}
-        <p><strong>Teklif Sahibi:</strong> {teklifVerenAd || "-"}</p>
+        <p><strong>Teklif Veren:</strong> {teklifVerenAd || "-"}</p>
+
+{ilgiliKayitTipi === "Yolculuk" && (
+  <p>
+    <strong>Yolculuk Sahibi:</strong> {yolculukSahibiAd || "-"}
+  </p>
+)}
         {teklif.tarih && <p><strong>Teslim Tarihi:</strong> {teklif.tarih}</p>}
         {teklif.kalkisUlke && (
           <p><strong>Kalkış Ülkesi:</strong> {teklif.kalkisUlke}</p>
