@@ -177,7 +177,7 @@ export default function TaleplerYolculuklar() {
                     talepler.map((talep) => (
                       <div key={talep.id} className="border p-6 rounded-lg shadow-sm hover:shadow-md transition">
                         <h3 className="text-xl font-semibold mb-2">{talep.baslik}</h3>
-                        <p className="mb-2">{talep.aciklama}</p>
+                        <p className="mb-2 line-clamp-5">{talep.aciklama}</p>
                         <p className="text-sm text-gray-600 mb-1">Ülke/Şehir: {talep.ulke}</p>
                         <Link href={`/talepler/${talep.id}`} className="text-blue-600 hover:underline">
                           Detayları Gör
