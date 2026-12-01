@@ -29,7 +29,6 @@ export default function Contact() {
       await addDoc(collection(db, "iletisimMesajlari"), {
         ...form,
         tarih: Timestamp.now(),
-        dil: "en"
       });
 
       saved = true;
