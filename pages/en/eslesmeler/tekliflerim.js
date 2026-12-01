@@ -60,19 +60,22 @@ export default function MyOffers() {
           for (const matchDoc of matchSnap.docs) {
             const matchData = matchDoc.data();
 
-            const requestDoc = matchData.talepId
-  ? await getDoc(doc(db, "talepler", matchData.talepId))
+            const requestId = matchData.talepId || offerData.talepId;
+const tripId = matchData.yolculukId || offerData.yolculukId;
+
+const requestDoc = requestId
+  ? await getDoc(doc(db, "talepler", requestId))
   : null;
 
-const tripDoc = matchData.yolculukId
-  ? await getDoc(doc(db, "yolculuklar", matchData.yolculukId))
+const tripDoc = tripId
+  ? await getDoc(doc(db, "yolculuklar", tripId))
   : null;
 
 matchesArr.push({
   id: matchDoc.id,
-  type: matchData.talepId
+  type: requestId
     ? "request"
-    : matchData.yolculukId
+    : tripId
     ? "trip"
     : "unknown",
 
