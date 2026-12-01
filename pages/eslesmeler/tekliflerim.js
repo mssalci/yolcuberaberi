@@ -176,10 +176,13 @@ eslesmelerArr.push({
 ) : e.tip === "yolculuk" && e.yolculuk ? (
   <>
     <p className="font-semibold">
-      Yolculuk: {e.yolculuk.baslik || e.yolculuk.baslangicNoktasi || "-"}
+      Yolculuk: {e.yolculuk.kalkis || "-"} → {e.yolculuk.varis || "-"}
     </p>
     <p className="text-sm text-gray-600">
-      Yolculuk Açıklama: {e.yolculuk.aciklama || "-"}
+      Yolculuk Tarihi: {e.yolculuk.tarih || "-"}
+    </p>
+    <p className="text-sm text-gray-600">
+      Yolculuk Notu: {e.yolculuk.not || "-"}
     </p>
   </>
 ) : (
