@@ -60,19 +60,22 @@ export default function Tekliflerim() {
           for (const esDoc of esSnap.docs) {
             const esData = esDoc.data();
 
-            const talepDoc = esData.talepId
-  ? await getDoc(doc(db, "talepler", esData.talepId))
+            const talepId = esData.talepId || teklifData.talepId;
+const yolculukId = esData.yolculukId || teklifData.yolculukId;
+
+const talepDoc = talepId
+  ? await getDoc(doc(db, "talepler", talepId))
   : null;
 
-const yolculukDoc = esData.yolculukId
-  ? await getDoc(doc(db, "yolculuklar", esData.yolculukId))
+const yolculukDoc = yolculukId
+  ? await getDoc(doc(db, "yolculuklar", yolculukId))
   : null;
 
 eslesmelerArr.push({
   id: esDoc.id,
-  tip: esData.talepId
+  tip: talepId
     ? "talep"
-    : esData.yolculukId
+    : yolculukId
     ? "yolculuk"
     : "bilinmiyor",
 
