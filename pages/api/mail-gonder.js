@@ -35,7 +35,7 @@ if (!ad || !email || !mesaj) {
 
     await transporter.sendMail({
   from: `"Yolcu Beraberi" <${process.env.MAIL_USER}>`,
-  to: "serdarsalci@hotmail.com",
+  to: "info@alonget.com",
   replyTo: email, // kullanıcının e-postası
   subject: "Yeni İletişim Mesajı",
   html: `
