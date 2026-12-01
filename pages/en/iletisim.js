@@ -49,15 +49,13 @@ export default function Contact() {
       setForm({ ad: "", email: "", mesaj: "" });
       setSuccess(true);
 
-    } catch (err) {
-      console.error("Contact form error:", err);
+   } catch (err) {
+  console.error("Contact form error:", err);
 
-      setError(
-        saved
-          ? "Your message was saved, but the email could not be sent. Please try again later."
-          : "Your message could not be saved. Please try again."
-      );
-    } finally {
+  setError(
+    "Error: " + (err.code || "") + " - " + (err.message || "Unknown error")
+  );
+} finally {
       setSending(false);
     }
   };
