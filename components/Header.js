@@ -63,7 +63,7 @@ export default function Header() {
         <Link href={isEnglish ? "/en" : "/"} className="flex items-center gap-2">
           <Image src="/favicon.ico" alt="Logo" width={28} height={28} />
           <span className="text-base font-semibold text-black hover:underline">
-            yolcuberaberi.com
+            Alonget YolcuBeraberi
           </span>
         </Link>
 
