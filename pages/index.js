@@ -23,7 +23,7 @@ export default function HomePage() {
         {/* Giriş Bölümü */}
         <section>
           <h1 className="text-3xl md:text-4xl font-bold mb-4 text-gray-800">
-            Yurtdışından eşyanı uygun fiyata mı getirtmek istiyorsun? Yolcunu bul!
+            Eşyanı uygun fiyata mı getirtmek istiyorsun? Yolcunu bul!
           </h1>
           <p className="text-gray-700 mb-6">
             Yukarıdaki menüden talepleri görüntüleyebilir, yeni talepler oluşturabilir veya eşleşmeleri yönetebilirsiniz.
