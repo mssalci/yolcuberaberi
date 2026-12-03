@@ -31,8 +31,8 @@ export default function EnglishHomePage() {
         {/* Introduction */}
         <section>
           <h1 className="text-3xl md:text-4xl font-bold mb-4 text-gray-800">
-            Want to bring items from abroad at affordable prices? Find your
-            traveler!
+            Want to have your items delivered at an affordable price? 
+            Find a traveler!
           </h1>
 
           <p className="text-gray-700 mb-6">
