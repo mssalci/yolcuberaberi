@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { auth, db } from "../../firebase/firebaseConfig";
 import {
@@ -31,73 +32,92 @@ export default function Taleplerim() {
 
     setYukleniyor(true);
 
-    // Talep ve Yolculukları, ardından teklifleri çek
     const fetchData = async () => {
       try {
-        // Talepler
         const talepSnap = await getDocs(
-          query(collection(db, "talepler"), where("kullaniciId", "==", user.uid))
+          query(
+            collection(db, "talepler"),
+            where("kullaniciId", "==", user.uid)
+          )
         );
+
         const taleplerArr = [];
 
         for (const talepDoc of talepSnap.docs) {
           const talepData = talepDoc.data();
 
-          // Bu talepe gelen teklifleri çek
           const teklifSnap = await getDocs(
-            query(collection(db, "teklifler"), where("talepId", "==", talepDoc.id))
+            query(
+              collection(db, "teklifler"),
+              where("talepId", "==", talepDoc.id)
+            )
           );
+
           const teklifler = await Promise.all(
-  teklifSnap.docs.map(async (teklifDoc) => {
-    const esSnap = await getDocs(
-      query(
-        collection(db, "eslesmeler"),
-        where("teklifId", "==", teklifDoc.id)
-      )
-    );
+            teklifSnap.docs.map(async (teklifDoc) => {
+              const esSnap = await getDocs(
+                query(
+                  collection(db, "eslesmeler"),
+                  where("teklifId", "==", teklifDoc.id)
+                )
+              );
 
-    return {
-      id: teklifDoc.id,
-      ...teklifDoc.data(),
-      eslesmeId: esSnap.docs[0]?.id || null,
-    };
-  })
-);
+              return {
+                id: teklifDoc.id,
+                ...teklifDoc.data(),
+                eslesmeId: esSnap.docs[0]?.id || null,
+              };
+            })
+          );
 
-          taleplerArr.push({ id: talepDoc.id, ...talepData, teklifler });
+          taleplerArr.push({
+            id: talepDoc.id,
+            ...talepData,
+            teklifler,
+          });
         }
 
-        // Yolculuklar
         const yolculukSnap = await getDocs(
-          query(collection(db, "yolculuklar"), where("kullaniciId", "==", user.uid))
+          query(
+            collection(db, "yolculuklar"),
+            where("kullaniciId", "==", user.uid)
+          )
         );
+
         const yolculuklarArr = [];
 
         for (const yolculukDoc of yolculukSnap.docs) {
           const yolculukData = yolculukDoc.data();
 
-          // Bu yolculuğa gelen teklifleri çek
           const teklifSnap = await getDocs(
-            query(collection(db, "teklifler"), where("yolculukId", "==", yolculukDoc.id))
+            query(
+              collection(db, "teklifler"),
+              where("yolculukId", "==", yolculukDoc.id)
+            )
           );
-const teklifler = await Promise.all(
-  teklifSnap.docs.map(async (teklifDoc) => {
-    const esSnap = await getDocs(
-      query(
-        collection(db, "eslesmeler"),
-        where("teklifId", "==", teklifDoc.id)
-      )
-    );
 
-    return {
-      id: teklifDoc.id,
-      ...teklifDoc.data(),
-      eslesmeId: esSnap.docs[0]?.id || null,
-    };
-  })
-);
+          const teklifler = await Promise.all(
+            teklifSnap.docs.map(async (teklifDoc) => {
+              const esSnap = await getDocs(
+                query(
+                  collection(db, "eslesmeler"),
+                  where("teklifId", "==", teklifDoc.id)
+                )
+              );
 
-          yolculuklarArr.push({ id: yolculukDoc.id, ...yolculukData, teklifler });
+              return {
+                id: teklifDoc.id,
+                ...teklifDoc.data(),
+                eslesmeId: esSnap.docs[0]?.id || null,
+              };
+            })
+          );
+
+          yolculuklarArr.push({
+            id: yolculukDoc.id,
+            ...yolculukData,
+            teklifler,
+          });
         }
 
         setTalepler(taleplerArr);
@@ -112,57 +132,66 @@ const teklifler = await Promise.all(
     fetchData();
   }, [user]);
 
-  // Talep veya Yolculuk Silme (Teklifleri de siler)
   const silItem = async (itemType, itemId) => {
-    if (!confirm(`Bu ${itemType} ve ilişkili teklifleri silmek istediğinize emin misiniz?`)) return;
+    if (
+      !confirm(
+        `Bu ${itemType} ve ilişkili teklifleri silmek istediğinize emin misiniz?`
+      )
+    )
+      return;
 
     try {
-      // İlgili teklifler
       const teklifQuery = query(
         collection(db, "teklifler"),
-        where(itemType === "talep" ? "talepId" : "yolculukId", "==", itemId)
+        where(
+          itemType === "talep" ? "talepId" : "yolculukId",
+          "==",
+          itemId
+        )
       );
+
       const teklifSnap = await getDocs(teklifQuery);
 
-      // Teklifleri sil
-      // İlgili eşleşmeleri, sohbet mesajlarını ve teklifleri sil
-for (const teklifDoc of teklifSnap.docs) {
-  // Teklife bağlı eşleşmeleri bul
-  const eslesmeSnap = await getDocs(
-    query(
-      collection(db, "eslesmeler"),
-      where("teklifId", "==", teklifDoc.id)
-    )
-  );
+      for (const teklifDoc of teklifSnap.docs) {
+        const eslesmeSnap = await getDocs(
+          query(
+            collection(db, "eslesmeler"),
+            where("teklifId", "==", teklifDoc.id)
+          )
+        );
 
-  // Her eşleşmenin sohbet mesajlarını ve eşleşme kaydını sil
-  for (const eslesmeDoc of eslesmeSnap.docs) {
-    const mesajlarSnap = await getDocs(
-      collection(db, "chat", eslesmeDoc.id, "messages")
-    );
+        for (const eslesmeDoc of eslesmeSnap.docs) {
+          const mesajlarSnap = await getDocs(
+            collection(db, "chat", eslesmeDoc.id, "messages")
+          );
 
-    for (const mesajDoc of mesajlarSnap.docs) {
-      await deleteDoc(mesajDoc.ref);
-    }
+          for (const mesajDoc of mesajlarSnap.docs) {
+            await deleteDoc(mesajDoc.ref);
+          }
 
-    await deleteDoc(doc(db, "eslesmeler", eslesmeDoc.id));
-  }
+          await deleteDoc(doc(db, "eslesmeler", eslesmeDoc.id));
+        }
 
-  // Son olarak teklifi sil
-  await deleteDoc(doc(db, "teklifler", teklifDoc.id));
-}
+        await deleteDoc(doc(db, "teklifler", teklifDoc.id));
+      }
 
-      // Talep veya yolculuğu sil
-      await deleteDoc(doc(db, itemType === "talep" ? "talepler" : "yolculuklar", itemId));
+      await deleteDoc(
+        doc(
+          db,
+          itemType === "talep" ? "talepler" : "yolculuklar",
+          itemId
+        )
+      );
 
-      // State güncelle
       if (itemType === "talep") {
         setTalepler((prev) => prev.filter((t) => t.id !== itemId));
       } else {
         setYolculuklar((prev) => prev.filter((y) => y.id !== itemId));
       }
 
-      alert(`${itemType.charAt(0).toUpperCase() + itemType.slice(1)} ve ilişkili teklifler silindi.`);
+      alert(
+        `${itemType.charAt(0).toUpperCase() + itemType.slice(1)} ve ilişkili teklifler silindi.`
+      );
     } catch (err) {
       console.error("Silme hatası:", err);
       alert("Silme işlemi sırasında hata oluştu.");
@@ -172,140 +201,253 @@ for (const teklifDoc of teklifSnap.docs) {
   if (!kontrolEdildi) return null;
   if (!user) return <GirisUyari />;
 
+  const kartStili =
+    "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3";
+
+  const bilgiStili =
+    "rounded-xl bg-slate-50 border border-slate-100 p-3 text-sm text-slate-700";
+
+  const bolumBaslikStili =
+    "text-xl font-bold text-[#12345A] mb-4";
+
   return (
-    <main className="max-w-4xl mx-auto px-4 py-8">
-      <h1 className="text-2xl font-bold mb-6">Taleplerim & Yolculuklarım</h1>
+    <main className="min-h-screen bg-slate-50 px-4 py-8">
+      <div className="mx-auto max-w-4xl">
+        <div className="mb-8 rounded-2xl bg-[#12345A] p-6 text-white shadow-md">
+          <h1 className="text-2xl font-bold">
+            Taleplerim & Yolculuklarım
+          </h1>
+          <p className="mt-2 text-sm text-blue-100">
+            Oluşturduğunuz talepleri, yolculukları ve gelen teklifleri buradan takip edebilirsiniz.
+          </p>
+        </div>
 
-      {yukleniyor ? (
-        <p>Yükleniyor...</p>
-      ) : (
-        <>
-          {/* Talepler */}
-          <section className="mb-8">
-            <h2 className="text-xl font-semibold mb-4">Taleplerim</h2>
-            {talepler.length === 0 ? (
-              <p>Henüz talebiniz bulunmamaktadır.</p>
-            ) : (
-              <ul className="space-y-4">
-                {talepler.map((talep) => (
-                  <li key={talep.id} className="border p-4 rounded bg-white shadow space-y-2">
-                    <p className="font-semibold">Talep: {talep.baslik || "-"}</p>
-                    <p>Açıklama: {talep.aciklama || "-"}</p>
-                    <p>Bütçe: ₺{talep.butce || "-"}</p>
+        {yukleniyor ? (
+          <div className="rounded-2xl bg-white p-8 text-center text-slate-500 shadow-sm">
+            Yükleniyor...
+          </div>
+        ) : (
+          <>
+            <section className="mb-10">
+              <h2 className={bolumBaslikStili}>Taleplerim</h2>
 
-                    {/* Gelen teklifler */}
-                    <div className="mt-2">
-                      <p className="font-semibold">Gelen Teklifler:</p>
-                      {talep.teklifler.length === 0 ? (
-                        <p>Teklif yok.</p>
-                      ) : (
-                        <ul className="space-y-1">
-                          {talep.teklifler.map((teklif) => (
-                            <li key={teklif.id} className="flex gap-3 items-center text-sm">
-                              <span>
-                        <p>Fiyat: ₺{teklif.fiyat}</p>
-                        <p>Not: {teklif.not || "-"}</p>
-                        </span>
-                              <p><Link href={`/eslesmeler/tekliflerim/${teklif.id}`} className="text-blue-600 underline">
-                                Teklif Detayı
-                              </Link></p>
-{teklif.eslesmeId ? (
-  <p>
-    <Link
-      href={`/chat/${teklif.eslesmeId}`}
-      className="text-green-600 underline"
-    >
-      Mesajlaş
-    </Link>
-  </p>
-) : (
-  <p className="text-gray-500">Henüz eşleşme oluşturulmamış.</p>
-)}
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
+              {talepler.length === 0 ? (
+                <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-slate-500">
+                  Henüz talebiniz bulunmamaktadır.
+                </div>
+              ) : (
+                <ul className="space-y-4">
+                  {talepler.map((talep) => (
+                    <li key={talep.id} className={kartStili}>
+                      <div className="border-b border-slate-100 pb-3">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-blue-600">
+                          Talep
+                        </p>
+                        <h3 className="mt-1 text-lg font-bold text-[#12345A]">
+                          {talep.baslik || "-"}
+                        </h3>
+                      </div>
 
-                    <button
-                      onClick={() => silItem("talep", talep.id)}
-                      className="mt-3 text-red-600 underline"
-                    >
-                      Talebi Sil
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div className={bilgiStili}>
+                          <p className="mb-1 font-semibold text-slate-500">
+                            Açıklama
+                          </p>
+                          <p>{talep.aciklama || "-"}</p>
+                        </div>
 
-          {/* Yolculuklar */}
-          <section>
-            <h2 className="text-xl font-semibold mb-4">Yolculuklarım</h2>
-            {yolculuklar.length === 0 ? (
-              <p>Henüz yolculuğunuz bulunmamaktadır.</p>
-            ) : (
-              <ul className="space-y-4">
-                {yolculuklar.map((yolculuk) => (
-                  <li key={yolculuk.id} className="border p-4 rounded bg-white shadow space-y-2">
-                    <p>
-                      <strong>Kalkış:</strong> {yolculuk.kalkis || "-"} - <strong>Varış:</strong> {yolculuk.varis || "-"}
-                    </p>
-                    <p><strong>Not:</strong> {yolculuk.not || "-"}</p>
-                    <p>
-                      <strong>Yolculuk Tarihi:</strong>{" "}
-                      {yolculuk.tarihOlusturma?.toDate
-                        ? yolculuk.tarihOlusturma.toDate().toLocaleDateString()
-                        : yolculuk.tarih || "-"}
-                    </p>
+                        <div className={bilgiStili}>
+                          <p className="mb-1 font-semibold text-slate-500">
+                            Bütçe
+                          </p>
+                          <p className="font-semibold text-[#12345A]">
+                            {talep.butce ? `₺${talep.butce}` : "-"}
+                          </p>
+                        </div>
+                      </div>
 
-                    {/* Gelen teklifler */}
-                    <div className="mt-2">
-                      <p className="font-semibold">Gelen Teklifler:</p>
-                      {yolculuk.teklifler.length === 0 ? (
-                        <p>Teklif yok.</p>
-                      ) : (
-                        <ul className="space-y-1">
-                          {yolculuk.teklifler.map((teklif) => (
-                            <li key={teklif.id} className="flex gap-3 items-center text-sm">
-                              <span>
-                        <p>Fiyat: ₺{teklif.fiyat}</p>
-                        <p>Not: {teklif.not || "-"}</p>
-                        </span>
-                        <Link href={`/eslesmeler/tekliflerim/${teklif.id}`} className="text-blue-600 underline">
-                                Teklif Detayı
-                              </Link>
-{teklif.eslesmeId ? (
-  <Link
-    href={`/chat/${teklif.eslesmeId}`}
-    className="text-green-600 underline"
-  >
-    Mesajlaş
-  </Link>
-) : (
-  <span className="text-gray-500">
-    Henüz eşleşme oluşturulmamış.
-  </span>
-)}
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
+                      <div className="border-t border-slate-100 pt-4">
+                        <p className="mb-3 font-semibold text-[#12345A]">
+                          Gelen Teklifler
+                        </p>
 
-                    <button
-                      onClick={() => silItem("yolculuk", yolculuk.id)}
-                      className="mt-3 text-red-600 underline"
-                    >
-                      Yolculuğu Sil
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </>
-      )}
+                        {talep.teklifler.length === 0 ? (
+                          <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-500">
+                            Teklif yok.
+                          </p>
+                        ) : (
+                          <ul className="space-y-3">
+                            {talep.teklifler.map((teklif) => (
+                              <li
+                                key={teklif.id}
+                                className="rounded-xl border border-blue-100 bg-blue-50/60 p-4"
+                              >
+                                <div className="mb-3 space-y-1 text-sm text-slate-700">
+                                  <p>
+                                    <span className="font-semibold">Fiyat:</span>{" "}
+                                    ₺{teklif.fiyat}
+                                  </p>
+                                  <p>
+                                    <span className="font-semibold">Not:</span>{" "}
+                                    {teklif.not || "-"}
+                                  </p>
+                                </div>
+
+                                <div className="flex flex-wrap gap-2">
+                                  <Link
+                                    href={`/eslesmeler/tekliflerim/${teklif.id}`}
+                                    className="rounded-lg bg-[#12345A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#1b4777]"
+                                  >
+                                    Teklif Detayı
+                                  </Link>
+
+                                  {teklif.eslesmeId ? (
+                                    <Link
+                                      href={`/chat/${teklif.eslesmeId}`}
+                                      className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700"
+                                    >
+                                      Mesajlaş
+                                    </Link>
+                                  ) : (
+                                    <span className="self-center text-xs text-slate-500">
+                                      Henüz eşleşme oluşturulmamış.
+                                    </span>
+                                  )}
+                                </div>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+
+                      <div className="border-t border-slate-100 pt-3">
+                        <button
+                          onClick={() => silItem("talep", talep.id)}
+                          className="rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-50"
+                        >
+                          Talebi Sil
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <section>
+              <h2 className={bolumBaslikStili}>Yolculuklarım</h2>
+
+              {yolculuklar.length === 0 ? (
+                <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-slate-500">
+                  Henüz yolculuğunuz bulunmamaktadır.
+                </div>
+              ) : (
+                <ul className="space-y-4">
+                  {yolculuklar.map((yolculuk) => (
+                    <li key={yolculuk.id} className={kartStili}>
+                      <div className="border-b border-slate-100 pb-3">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-blue-600">
+                          Yolculuk
+                        </p>
+                        <h3 className="mt-1 text-lg font-bold text-[#12345A]">
+                          {yolculuk.kalkis || "-"} → {yolculuk.varis || "-"}
+                        </h3>
+                      </div>
+
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div className={bilgiStili}>
+                          <p className="mb-1 font-semibold text-slate-500">
+                            Not
+                          </p>
+                          <p>{yolculuk.not || "-"}</p>
+                        </div>
+
+                        <div className={bilgiStili}>
+                          <p className="mb-1 font-semibold text-slate-500">
+                            Yolculuk Tarihi
+                          </p>
+                          <p>
+                            {yolculuk.tarihOlusturma?.toDate
+                              ? yolculuk.tarihOlusturma
+                                  .toDate()
+                                  .toLocaleDateString()
+                              : yolculuk.tarih || "-"}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="border-t border-slate-100 pt-4">
+                        <p className="mb-3 font-semibold text-[#12345A]">
+                          Gelen Teklifler
+                        </p>
+
+                        {yolculuk.teklifler.length === 0 ? (
+                          <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-500">
+                            Teklif yok.
+                          </p>
+                        ) : (
+                          <ul className="space-y-3">
+                            {yolculuk.teklifler.map((teklif) => (
+                              <li
+                                key={teklif.id}
+                                className="rounded-xl border border-blue-100 bg-blue-50/60 p-4"
+                              >
+                                <div className="mb-3 space-y-1 text-sm text-slate-700">
+                                  <p>
+                                    <span className="font-semibold">Fiyat:</span>{" "}
+                                    ₺{teklif.fiyat}
+                                  </p>
+                                  <p>
+                                    <span className="font-semibold">Not:</span>{" "}
+                                    {teklif.not || "-"}
+                                  </p>
+                                </div>
+
+                                <div className="flex flex-wrap gap-2">
+                                  <Link
+                                    href={`/eslesmeler/tekliflerim/${teklif.id}`}
+                                    className="rounded-lg bg-[#12345A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#1b4777]"
+                                  >
+                                    Teklif Detayı
+                                  </Link>
+
+                                  {teklif.eslesmeId ? (
+                                    <Link
+                                      href={`/chat/${teklif.eslesmeId}`}
+                                      className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700"
+                                    >
+                                      Mesajlaş
+                                    </Link>
+                                  ) : (
+                                    <span className="self-center text-xs text-slate-500">
+                                      Henüz eşleşme oluşturulmamış.
+                                    </span>
+                                  )}
+                                </div>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+
+                      <div className="border-t border-slate-100 pt-3">
+                        <button
+                          onClick={() =>
+                            silItem("yolculuk", yolculuk.id)
+                          }
+                          className="rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-50"
+                        >
+                          Yolculuğu Sil
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </>
+        )}
+      </div>
     </main>
   );
-              }
+}
