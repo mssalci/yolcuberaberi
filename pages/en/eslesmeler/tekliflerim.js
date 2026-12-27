@@ -37,7 +37,6 @@ export default function MyOffers() {
       setLoading(true);
 
       try {
-        // Fetch offers submitted by the current user
         const offersSnap = await getDocs(
           query(
             collection(db, "teklifler"),
@@ -61,34 +60,34 @@ export default function MyOffers() {
             const matchData = matchDoc.data();
 
             const requestId = matchData.talepId || offerData.talepId;
-const tripId = matchData.yolculukId || offerData.yolculukId;
+            const tripId = matchData.yolculukId || offerData.yolculukId;
 
-const requestDoc = requestId
-  ? await getDoc(doc(db, "talepler", requestId))
-  : null;
+            const requestDoc = requestId
+              ? await getDoc(doc(db, "talepler", requestId))
+              : null;
 
-const tripDoc = tripId
-  ? await getDoc(doc(db, "yolculuklar", tripId))
-  : null;
+            const tripDoc = tripId
+              ? await getDoc(doc(db, "yolculuklar", tripId))
+              : null;
 
-matchesArr.push({
-  id: matchDoc.id,
-  type: requestId
-    ? "request"
-    : tripId
-    ? "trip"
-    : "unknown",
+            matchesArr.push({
+              id: matchDoc.id,
+              type: requestId
+                ? "request"
+                : tripId
+                ? "trip"
+                : "unknown",
 
-  request: requestDoc?.exists()
-    ? { id: requestDoc.id, ...requestDoc.data() }
-    : null,
+              request: requestDoc?.exists()
+                ? { id: requestDoc.id, ...requestDoc.data() }
+                : null,
 
-  trip: tripDoc?.exists()
-    ? { id: tripDoc.id, ...tripDoc.data() }
-    : null,
+              trip: tripDoc?.exists()
+                ? { id: tripDoc.id, ...tripDoc.data() }
+                : null,
 
-  offer: { id: offerDoc.id, ...offerData },
-});
+              offer: { id: offerDoc.id, ...offerData },
+            });
           }
         }
 
@@ -113,7 +112,6 @@ matchesArr.push({
     }
 
     try {
-      // First, delete messages in the match's chat.
       const messagesQuery = collection(
         db,
         "chat",
@@ -127,10 +125,8 @@ matchesArr.push({
         await deleteDoc(messageDoc.ref);
       }
 
-      // Then delete the match.
       await deleteDoc(doc(db, "eslesmeler", matchId));
 
-      // Finally, delete the offer.
       if (offerId) {
         await deleteDoc(doc(db, "teklifler", offerId));
       }
@@ -150,96 +146,152 @@ matchesArr.push({
 
   if (!user) {
     return (
-      <main className="max-w-4xl mx-auto px-4 py-8">
-        <div className="bg-yellow-50 border border-yellow-200 rounded p-4">
-          <p className="mb-3">You need to log in to view your offers.</p>
-          <Link href="/en/giris" className="text-blue-600 underline">
-            Log in
-          </Link>
+      <main className="min-h-screen bg-slate-50 px-4 py-8">
+        <div className="mx-auto max-w-4xl">
+          <div className="rounded-2xl border border-yellow-200 bg-yellow-50 p-5">
+            <p className="mb-3 text-slate-700">
+              You need to log in to view your offers.
+            </p>
+            <Link
+              href="/en/giris"
+              className="inline-block rounded-lg bg-[#12345A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#1b4777]"
+            >
+              Log in
+            </Link>
+          </div>
         </div>
       </main>
     );
   }
 
+  const cardStyle =
+    "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3";
+
+  const infoStyle =
+    "rounded-xl border border-slate-100 bg-slate-50 p-3 text-sm text-slate-700";
+
   return (
-    <main className="max-w-4xl mx-auto px-4 py-8">
-      <h1 className="text-2xl font-bold mb-6">My Offers</h1>
+    <main className="min-h-screen bg-slate-50 px-4 py-8">
+      <div className="mx-auto max-w-4xl">
+        <div className="mb-8 rounded-2xl bg-[#12345A] p-6 text-white shadow-md">
+          <h1 className="text-2xl font-bold">My Offers</h1>
+          <p className="mt-2 text-sm text-blue-100">
+            Track your submitted offers, matches and conversations here.
+          </p>
+        </div>
 
-      {loading ? (
-        <p>Loading...</p>
-      ) : matches.length === 0 ? (
-        <p>You haven't submitted any offers yet.</p>
-      ) : (
-        <ul className="space-y-4">
-          {matches.map((match) => (
-            <li
-              key={match.id}
-              className="border p-4 rounded bg-white shadow space-y-2"
-            >
-              {match.type === "request" && match.request ? (
-  <>
-    <p className="font-semibold">
-      Request Title: {match.request.baslik || "-"}
-    </p>
-    <p className="text-sm text-gray-600">
-      Request Description: {match.request.aciklama || "-"}
-    </p>
-  </>
-) : match.type === "trip" && match.trip ? (
-  <>
-    <p className="font-semibold">
-      Trip: {match.trip.kalkis || "-"} → {match.trip.varis || "-"}
-    </p>
-    <p className="text-sm text-gray-600">
-      Date: {match.trip.tarih || "-"}
-    </p>
-    <p className="text-sm text-gray-600">
-      Note: {match.trip.not || "-"}
-    </p>
-  </>
-) : (
-  <p>Related request or trip information could not be found.</p>
-)}
+        {loading ? (
+          <div className="rounded-2xl bg-white p-8 text-center text-slate-500 shadow-sm">
+            Loading...
+          </div>
+        ) : matches.length === 0 ? (
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-slate-500">
+            You haven't submitted any offers yet.
+          </div>
+        ) : (
+          <ul className="space-y-4">
+            {matches.map((match) => (
+              <li key={match.id} className={cardStyle}>
+                {match.type === "request" && match.request ? (
+                  <>
+                    <div className="border-b border-slate-100 pb-3">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-blue-600">
+                        Request
+                      </p>
+                      <h2 className="mt-1 text-lg font-bold text-[#12345A]">
+                        {match.request.baslik || "-"}
+                      </h2>
+                    </div>
 
-              {match.offer && (
-                <>
-                  <p className="text-sm text-gray-600">
-                    Offer Price: ₺{match.offer.fiyat}
+                    <div className={infoStyle}>
+                      <p className="mb-1 font-semibold text-slate-500">
+                        Request Description
+                      </p>
+                      <p>{match.request.aciklama || "-"}</p>
+                    </div>
+                  </>
+                ) : match.type === "trip" && match.trip ? (
+                  <>
+                    <div className="border-b border-slate-100 pb-3">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-blue-600">
+                        Trip
+                      </p>
+                      <h2 className="mt-1 text-lg font-bold text-[#12345A]">
+                        {match.trip.kalkis || "-"} → {match.trip.varis || "-"}
+                      </h2>
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div className={infoStyle}>
+                        <p className="mb-1 font-semibold text-slate-500">
+                          Date
+                        </p>
+                        <p>{match.trip.tarih || "-"}</p>
+                      </div>
+
+                      <div className={infoStyle}>
+                        <p className="mb-1 font-semibold text-slate-500">
+                          Note
+                        </p>
+                        <p>{match.trip.not || "-"}</p>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <p className="text-sm text-slate-500">
+                    Related request or trip information could not be found.
                   </p>
-                  <p className="text-sm text-gray-600">
-                    Offer Note: {match.offer.not || "-"}
-                  </p>
+                )}
 
-                  <div className="flex flex-wrap gap-4 pt-2">
-                    <Link
-                      href={`/en/eslesmeler/tekliflerim/${match.offer.id}`}
-                      className="text-blue-600 underline"
-                    >
-                      Offer Details
-                    </Link>
+                {match.offer && (
+                  <>
+                    <div className="rounded-xl border border-blue-100 bg-blue-50/60 p-4">
+                      <p className="mb-2 font-semibold text-[#12345A]">
+                        Offer Information
+                      </p>
+                      <div className="space-y-1 text-sm text-slate-700">
+                        <p>
+                          <span className="font-semibold">Offer Price:</span>{" "}
+                          ₺{match.offer.fiyat}
+                        </p>
+                        <p>
+                          <span className="font-semibold">Offer Note:</span>{" "}
+                          {match.offer.not || "-"}
+                        </p>
+                      </div>
+                    </div>
 
-                    <Link
-                      href={`/en/chat/${match.id}`}
-                      className="text-green-600 underline"
-                    >
-                      Message
-                    </Link>
+                    <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-3">
+                      <Link
+                        href={`/en/eslesmeler/tekliflerim/${match.offer.id}`}
+                        className="rounded-lg bg-[#12345A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#1b4777]"
+                      >
+                        Offer Details
+                      </Link>
 
-                    <button
-                      onClick={() =>
-                        deleteMatch(match.id, match.offer.id)
-                      }
-                      className="text-red-600 underline"
-                    >
-                      Delete Match and Offer
-                    </button>
-                  </div>
-                </>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+                      <Link
+                        href={`/en/chat/${match.id}`}
+                        className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700"
+                      >
+                        Message
+                      </Link>
+
+                      <button
+                        onClick={() =>
+                          deleteMatch(match.id, match.offer.id)
+                        }
+                        className="rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-50"
+                      >
+                        Delete Match and Offer
+                      </button>
+                    </div>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </main>
   );
 }
