@@ -248,13 +248,13 @@ export default function TripsAndRequests() {
                         key={request.id}
                         className="border p-6 rounded-lg shadow-sm hover:shadow-md transition"
                       >
-                        <h3 className="text-xl font-semibold mb-2">
-                          {request.baslik}
-                        </h3>
+                        <h3 className="text-xl font-semibold mb-2 line-clamp-2">
+  {request.baslik}
+</h3>
 
-                        <p className="mb-2">
-                          {request.aciklama}
-                        </p>
+                        <p className="mb-2 line-clamp-3">
+  {request.aciklama}
+</p>
 
                         <p className="text-sm text-gray-600 mb-1">
                           Country / City: {request.ulke}
