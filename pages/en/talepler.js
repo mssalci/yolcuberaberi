@@ -1,3 +1,4 @@
+
 import Head from "next/head";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -149,26 +150,34 @@ export default function TripsAndRequests() {
   return (
     <>
       <Head>
-        <title>Requests & Trips | Travel Together</title>
+        <title>Requests & Trips | ALONGET</title>
         <meta
           name="description"
-          content="Browse travel requests and trips."
+          content="Browse travel requests and trips on ALONGET."
         />
       </Head>
 
-      <main className="bg-white text-gray-800 min-h-screen">
-        <section className="py-12 px-4 sm:px-6 max-w-6xl mx-auto">
-          <h1 className="text-3xl font-bold mb-6 text-center">
-            Requests and Trips
-          </h1>
+      <main className="min-h-screen bg-slate-50 px-4 py-8">
+        <section className="max-w-6xl mx-auto">
 
-          <div className="flex justify-center gap-4 mb-8">
+          {/* HEADER */}
+          <div className="bg-[#12345A] text-white rounded-2xl p-6 sm:p-8 mb-6 shadow-sm">
+            <h1 className="text-2xl sm:text-3xl font-bold">
+              Requests and Trips
+            </h1>
+            <p className="text-blue-100 mt-2 text-sm sm:text-base">
+              Browse available requests and trips.
+            </p>
+          </div>
+
+          {/* TABS */}
+          <div className="bg-white rounded-2xl p-2 shadow-sm mb-6 flex gap-2">
             <button
               onClick={() => setActiveTab("requests")}
-              className={`px-4 py-2 rounded-full ${
+              className={`flex-1 px-4 py-3 rounded-xl text-sm sm:text-base font-semibold transition ${
                 activeTab === "requests"
-                  ? "bg-blue-600 text-white"
-                  : "bg-gray-200"
+                  ? "bg-[#12345A] text-white shadow-sm"
+                  : "text-slate-600 hover:bg-slate-100"
               }`}
             >
               All Requests
@@ -176,10 +185,10 @@ export default function TripsAndRequests() {
 
             <button
               onClick={() => setActiveTab("trips")}
-              className={`px-4 py-2 rounded-full ${
+              className={`flex-1 px-4 py-3 rounded-xl text-sm sm:text-base font-semibold transition ${
                 activeTab === "trips"
-                  ? "bg-blue-600 text-white"
-                  : "bg-gray-200"
+                  ? "bg-[#12345A] text-white shadow-sm"
+                  : "text-slate-600 hover:bg-slate-100"
               }`}
             >
               All Trips
@@ -187,13 +196,13 @@ export default function TripsAndRequests() {
           </div>
 
           {!user && !loading && (
-            <div className="text-center p-6 bg-gray-100 rounded-lg">
-              <p>
+            <div className="bg-white rounded-2xl p-6 shadow-sm text-center">
+              <p className="text-slate-600">
                 Please log in to view requests and trips.
               </p>
               <Link
                 href="/en/giris"
-                className="inline-block mt-3 text-blue-600 hover:underline"
+                className="inline-block mt-3 bg-[#12345A] text-white px-5 py-2 rounded-xl font-semibold hover:bg-[#1b4778] transition"
               >
                 Log In
               </Link>
@@ -202,25 +211,30 @@ export default function TripsAndRequests() {
 
           {user && (
             <>
+              {/* SEARCH */}
               <form
                 onSubmit={
                   activeTab === "requests"
                     ? handleFilterRequests
                     : handleFilterTrips
                 }
-                className="flex flex-col sm:flex-row gap-2 sm:gap-4 mb-10 items-center justify-center"
+                className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm mb-6 flex flex-col sm:flex-row gap-3"
               >
                 <input
                   type="text"
-                  placeholder="Country / City"
+                  placeholder={
+                    activeTab === "requests"
+                      ? "Country / City"
+                      : "Departure / Destination"
+                  }
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  className="border px-4 py-2 rounded w-full sm:w-64"
+                  className="flex-1 min-w-0 border border-slate-200 px-4 py-3 rounded-xl bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500"
                 />
 
                 <button
                   type="submit"
-                  className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700 w-full sm:w-auto"
+                  className="bg-[#12345A] text-white px-6 py-3 rounded-xl font-semibold hover:bg-[#1b4778] transition"
                 >
                   Filter
                 </button>
@@ -229,96 +243,110 @@ export default function TripsAndRequests() {
                   <button
                     type="button"
                     onClick={clearFilter}
-                    className="bg-gray-300 text-gray-800 px-6 py-2 rounded hover:bg-gray-400 w-full sm:w-auto"
+                    className="bg-slate-100 text-slate-700 px-6 py-3 rounded-xl font-semibold hover:bg-slate-200 transition"
                   >
                     Clear
                   </button>
                 )}
               </form>
 
+              {/* REQUEST CARDS */}
               {activeTab === "requests" ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+                <>
                   {requests.length === 0 ? (
-                    <p className="col-span-full text-center text-gray-500">
+                    <div className="bg-white rounded-2xl p-8 shadow-sm text-center text-slate-500">
                       No requests found.
-                    </p>
+                    </div>
                   ) : (
-                    requests.map((request) => (
-                      <div
-                        key={request.id}
-                        className="border p-6 rounded-lg shadow-sm hover:shadow-md transition"
-                      >
-                        <h3 className="text-xl font-semibold mb-2 line-clamp-2">
-  {request.baslik}
-</h3>
-
-                        <p className="mb-2 line-clamp-3">
-  {request.aciklama}
-</p>
-
-                        <p className="text-sm text-gray-600 mb-1">
-                          Country / City: {request.ulke}
-                        </p>
-
-                        <Link
-                          href={`/en/talepler/${request.id}`}
-                          className="text-blue-600 hover:underline"
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
+                      {requests.map((request) => (
+                        <div
+                          key={request.id}
+                          className="bg-white border border-slate-100 p-5 rounded-2xl shadow-sm hover:shadow-md transition flex flex-col"
                         >
-                          View Details
-                        </Link>
-                      </div>
-                    ))
+                          <h3 className="text-lg font-bold text-[#12345A] mb-3 line-clamp-2">
+                            {request.baslik}
+                          </h3>
+
+                          <p className="text-sm text-slate-600 mb-4 line-clamp-3 flex-1">
+                            {request.aciklama}
+                          </p>
+
+                          <div className="bg-slate-50 rounded-xl p-3 mb-4">
+                            <p className="text-sm text-slate-600">
+                              <span className="font-semibold text-slate-700">
+                                Country / City:
+                              </span>{" "}
+                              {request.ulke}
+                            </p>
+                          </div>
+
+                          <Link
+                            href={`/en/talepler/${request.id}`}
+                            className="block text-center bg-[#12345A] text-white px-4 py-3 rounded-xl font-semibold hover:bg-[#1b4778] transition"
+                          >
+                            View Details
+                          </Link>
+                        </div>
+                      ))}
+                    </div>
                   )}
-                </div>
+
+                  {hasMore && (
+                    <div className="text-center mt-8">
+                      <button
+                        onClick={loadMore}
+                        className="bg-white border border-[#12345A] text-[#12345A] px-7 py-3 rounded-xl font-semibold hover:bg-blue-50 transition"
+                      >
+                        Load More
+                      </button>
+                    </div>
+                  )}
+                </>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+                /* TRIP CARDS */
+                <>
                   {trips.length === 0 ? (
-                    <p className="col-span-full text-center text-gray-500">
+                    <div className="bg-white rounded-2xl p-8 shadow-sm text-center text-slate-500">
                       No trips found.
-                    </p>
+                    </div>
                   ) : (
-                    trips.map((trip) => (
-                      <div
-                        key={trip.id}
-                        className="border p-6 rounded-lg shadow-sm hover:shadow-md transition"
-                      >
-                        <h3 className="text-lg font-semibold mb-2">
-                          Trip
-                        </h3>
-
-                        <p className="text-sm mb-1">
-                          Departure: {trip.kalkis}
-                        </p>
-
-                        <p className="text-sm mb-1">
-                          Destination: {trip.varis}
-                        </p>
-
-                        <p className="text-sm mb-1">
-                          Date: {trip.tarih}
-                        </p>
-
-                        <Link
-                          href={`/en/yolculuklar/${trip.id}`}
-                          className="text-blue-600 hover:underline"
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
+                      {trips.map((trip) => (
+                        <div
+                          key={trip.id}
+                          className="bg-white border border-slate-100 p-5 rounded-2xl shadow-sm hover:shadow-md transition flex flex-col"
                         >
-                          View Details
-                        </Link>
-                      </div>
-                    ))
-                  )}
-                </div>
-              )}
+                          <h3 className="text-lg font-bold text-[#12345A] mb-4">
+                            Trip
+                          </h3>
 
-              {activeTab === "requests" && hasMore && (
-                <div className="text-center mt-10">
-                  <button
-                    onClick={loadMore}
-                    className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700"
-                  >
-                    Load More
-                  </button>
-                </div>
+                          <div className="bg-slate-50 rounded-xl p-4 space-y-3 mb-4 flex-1">
+                            <p className="text-sm text-slate-700">
+                              <span className="font-semibold">Departure:</span>{" "}
+                              {trip.kalkis}
+                            </p>
+                            <p className="text-sm text-slate-700">
+                              <span className="font-semibold">Destination:</span>{" "}
+                              {trip.varis}
+                            </p>
+                            <p className="text-sm text-slate-700">
+                              <span className="font-semibold">Date:</span>{" "}
+                              {trip.tarih}
+                            </p>
+                          </div>
+
+                          <Link
+                            href={`/en/yolculuklar/${trip.id}`}
+                            className="block text-center bg-[#12345A] text-white px-4 py-3 rounded-xl font-semibold hover:bg-[#1b4778] transition"
+                          >
+                            View Details
+                          </Link>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </>
               )}
             </>
           )}
