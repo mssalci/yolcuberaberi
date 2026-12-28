@@ -4,7 +4,6 @@ import { auth, db } from "../../firebase/firebaseConfig";
 import {
   doc,
   getDoc,
-  addDoc,
   collection,
   query,
   where,
@@ -47,7 +46,6 @@ export default function TalepDetay() {
     return () => unsubscribe();
   }, []);
 
-  // Talep ve talep sahibi bilgilerini getir.
   useEffect(() => {
     if (!router.isReady || !id) return;
 
@@ -57,14 +55,10 @@ export default function TalepDetay() {
       setTalepLoading(true);
 
       try {
-        const talepRef = doc(db, "talepler", id);
-        const talepSnap = await getDoc(talepRef);
+        const talepSnap = await getDoc(doc(db, "talepler", id));
 
         if (!talepSnap.exists()) {
-          if (!cancelled) {
-            setTalep(null);
-            setTalepLoading(false);
-          }
+          if (!cancelled) setTalep(null);
           return;
         }
 
@@ -105,7 +99,6 @@ export default function TalepDetay() {
     };
   }, [router.isReady, id]);
 
-  // Talebe ait eşleşmeleri ve teklifleri getir.
   useEffect(() => {
     if (!router.isReady || !id) return;
 
@@ -155,7 +148,6 @@ export default function TalepDetay() {
     };
   }, [router.isReady, id]);
 
-  // Teklif oluştur.
   const handleTeklifVer = async (e) => {
     e.preventDefault();
 
@@ -178,7 +170,6 @@ export default function TalepDetay() {
       if (!refreshedUser || !refreshedUser.emailVerified) {
         setUser(refreshedUser || null);
         setEmailVerified(false);
-
         alert(
           "Teklif verebilmek için önce e-posta adresinizi doğrulamanız gerekiyor."
         );
@@ -217,7 +208,6 @@ export default function TalepDetay() {
         return;
       }
 
-      // Kullanıcının daha önce herhangi bir teklif verip vermediğini kontrol et.
       const teklifQuery = query(
         collection(db, "teklifler"),
         where("teklifVerenId", "==", refreshedUser.uid)
@@ -232,7 +222,6 @@ export default function TalepDetay() {
         return;
       }
 
-      // Bu talebe ait mevcut teklif kontrolü.
       const mevcutTeklifVarMi = eslesmeler.some(
         (eslesme) => eslesme.teklifVerenId === refreshedUser.uid
       );
@@ -242,9 +231,7 @@ export default function TalepDetay() {
         return;
       }
 
-      // Teklif ve eşleşmeyi tek işlemde kaydet.
       const batch = writeBatch(db);
-
       const teklifRef = doc(collection(db, "teklifler"));
       const eslesmeRef = doc(collection(db, "eslesmeler"));
 
@@ -265,40 +252,39 @@ export default function TalepDetay() {
         olusturmaZamani: serverTimestamp(),
       });
 
-await batch.commit();
+      await batch.commit();
 
-// Talep sahibine e-posta bildirimi gönder.
-try {
-  const idToken = await refreshedUser.getIdToken();
+      try {
+        const idToken = await refreshedUser.getIdToken();
 
-  const response = await fetch("/api/teklif-bildir", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${idToken}`,
-    },
-    body: JSON.stringify({
-      offerId: teklifRef.id,
-    }),
-  });
+        const response = await fetch("/api/teklif-bildir", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${idToken}`,
+          },
+          body: JSON.stringify({
+            offerId: teklifRef.id,
+          }),
+        });
 
-  if (!response.ok) {
-    console.error(
-      "Teklif e-posta bildirimi gönderilemedi:",
-      await response.text()
-    );
-  }
-} catch (notificationError) {
-  console.error("E-posta bildirim hatası:", notificationError);
-}
+        if (!response.ok) {
+          console.error(
+            "Teklif e-posta bildirimi gönderilemedi:",
+            await response.text()
+          );
+        }
+      } catch (notificationError) {
+        console.error("E-posta bildirim hatası:", notificationError);
+      }
 
-alert("Teklif ve eşleşme başarıyla oluşturuldu.");
+      alert("Teklif ve eşleşme başarıyla oluşturuldu.");
 
-setFiyat("");
-setNot("");
-setTarih("");
+      setFiyat("");
+      setNot("");
+      setTarih("");
 
-router.reload();
+      router.reload();
     } catch (error) {
       console.error("Teklif oluşturma hatası:", error);
 
@@ -314,8 +300,6 @@ router.reload();
     }
   };
 
-
-  // Talebi ve ilişkili kayıtları sil.
   const handleTalepSil = async () => {
     const currentUser = auth.currentUser;
 
@@ -344,9 +328,7 @@ router.reload();
 
       const eslesmeSnap = await getDocs(eslesmeQuery);
 
-      // Eşleşmelere bağlı mesajları ve eşleşmeleri sil.
       for (const eslesmeDoc of eslesmeSnap.docs) {
-        // Önce eşleşmenin sohbetindeki mesajları sil.
         const mesajQuery = collection(
           db,
           "chat",
@@ -360,11 +342,9 @@ router.reload();
           await deleteDoc(mesajDoc.ref);
         }
 
-        // Ardından eşleşmeyi sil.
         await deleteDoc(eslesmeDoc.ref);
       }
 
-      // Eşleşmesi olmayan eski teklif kayıtlarını da sil.
       const tekliflerQuery = query(
         collection(db, "teklifler"),
         where("talepId", "==", talep.id)
@@ -376,7 +356,6 @@ router.reload();
         await deleteDoc(teklifDoc.ref);
       }
 
-      // Son olarak talebi sil.
       await deleteDoc(doc(db, "talepler", talep.id));
 
       alert("Talep, teklifleri, eşleşmeleri ve mesajları silindi.");
@@ -396,155 +375,201 @@ router.reload();
     }
   };
 
-
   const kullaniciTalepSahibiMi =
     !!user && !!talep && talep.kullaniciId === user.uid;
 
   const dogrulanmisKullaniciMi = emailVerified === true;
 
   if (!router.isReady || authLoading || talepLoading) {
-    return <p className="text-center mt-10">Yükleniyor...</p>;
+    return (
+      <main className="min-h-screen bg-slate-50 flex items-center justify-center px-4">
+        <p className="text-slate-600">Yükleniyor...</p>
+      </main>
+    );
   }
 
   if (!talep) {
     return (
-      <main className="max-w-3xl mx-auto px-4 py-10">
-        <p className="text-center">Talep bulunamadı.</p>
+      <main className="min-h-screen bg-slate-50 px-4 py-10">
+        <div className="max-w-3xl mx-auto bg-white rounded-2xl shadow-sm p-8 text-center">
+          <p className="text-slate-600">Talep bulunamadı.</p>
+        </div>
       </main>
     );
   }
 
   return (
-    <main className="max-w-3xl mx-auto px-4 py-10">
-      <h1 className="text-2xl font-bold mb-4">{talep.baslik}</h1>
-
-      <p className="text-gray-700 mb-2">{talep.aciklama}</p>
-
-      <p className="text-gray-600 text-sm mb-1">
-        Ülke/Şehir: {talep.ulke || "-"}
-      </p>
-
-      <p className="text-gray-600 text-sm mb-1">
-        Tarih: {talep.tarih?.toDate?.().toLocaleDateString() || "-"}
-      </p>
-
-      <p className="text-gray-600 text-sm mb-1">
-        Bütçe: {talep.butce || "-"}
-      </p>
-
-      <p className="text-gray-600 text-sm mb-6">
-        Talep Sahibi: {talepSahibiAdSoyad || "-"}
-      </p>
-
-      {kullaniciTalepSahibiMi && (
-        <button
-          onClick={handleTalepSil}
-          disabled={loading}
-          className="mb-6 bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 disabled:opacity-50"
-        >
-          Talebi Sil
-        </button>
-      )}
-
-      {user && dogrulanmisKullaniciMi && !kullaniciTalepSahibiMi && (
-        <form
-          onSubmit={handleTeklifVer}
-          className="space-y-4 bg-gray-100 p-4 rounded mb-8"
-        >
-          <div>
-            <label className="block text-sm font-medium">Fiyat (₺)</label>
-            <input
-              type="number"
-              min="0.01"
-              step="0.01"
-              value={fiyat}
-              onChange={(e) => setFiyat(e.target.value)}
-              className="w-full border rounded px-3 py-2"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium">
-              Teslim Tarihi
-            </label>
-            <input
-              type="date"
-              value={tarih}
-              onChange={(e) => setTarih(e.target.value)}
-              min={todayStr}
-              className="w-full border rounded px-3 py-2"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium">Not</label>
-            <textarea
-              value={not}
-              onChange={(e) => setNot(e.target.value)}
-              className="w-full border rounded px-3 py-2"
-              rows={3}
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 disabled:opacity-50"
-          >
-            {loading ? "Gönderiliyor..." : "Teklif Ver"}
-          </button>
-        </form>
-      )}
-
-      {user && !dogrulanmisKullaniciMi && !kullaniciTalepSahibiMi && (
-        <div className="bg-yellow-50 border border-yellow-300 text-yellow-800 p-4 rounded mb-8">
-          Teklif verebilmek için önce e-posta adresinizi doğrulamanız gerekiyor.
-        </div>
-      )}
-
-      {!user && (
-        <div className="bg-gray-100 p-4 rounded mb-8">
-          Teklif verebilmek için giriş yapmalısınız.
-        </div>
-      )}
-
-      {eslesmeler.length > 0 && kullaniciTalepSahibiMi && (
-        <section>
-          <h2 className="text-xl font-semibold mb-4">Teklif Verenler</h2>
-
-          <ul className="space-y-3">
-            {eslesmeler.map((eslesme) => (
-              <li
-                key={eslesme.id}
-                className="p-3 bg-white rounded shadow flex justify-between items-center"
-              >
-                <div>
-                  <p className="font-medium">
-                    Fiyat: ₺{eslesme.teklif?.fiyat ?? "-"}
-                  </p>
-
-                  <p className="text-sm text-gray-600">
-                    Teslim Tarihi: {eslesme.teklif?.tarih || "-"}
-                  </p>
-
-                  <p className="text-sm text-gray-600">
-                    Not: {eslesme.teklif?.not || "-"}
-                  </p>
-                </div>
-
-                <button
-                  onClick={() => router.push(`/chat/${eslesme.id}`)}
-                  className="bg-blue-500 text-white px-3 py-1 rounded"
-                >
-                  Sohbete Git
-                </button>
-              </li>
-            ))}
-          </ul>
+    <main className="min-h-screen bg-slate-50 px-4 py-8 md:py-10">
+      <div className="max-w-3xl mx-auto space-y-6">
+        <section className="bg-[#12345A] text-white rounded-2xl p-6 md:p-8 shadow-sm">
+          <p className="text-sm text-blue-200 mb-2">
+            ALONGET Yolcu Beraberi
+          </p>
+          <h1 className="text-2xl md:text-3xl font-bold break-words">
+            {talep.baslik}
+          </h1>
+          <p className="text-blue-100 mt-3 text-sm">
+            Talep detayları
+          </p>
         </section>
-      )}
+
+        <section className="bg-white rounded-2xl shadow-sm p-5 md:p-6">
+          <h2 className="text-lg font-semibold text-[#12345A] mb-3">
+            Talep Açıklaması
+          </h2>
+
+          <p className="text-slate-700 leading-relaxed whitespace-pre-wrap">
+            {talep.aciklama}
+          </p>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-6">
+            <div className="bg-slate-50 rounded-xl p-4">
+              <p className="text-xs text-slate-500 mb-1">Ülke / Şehir</p>
+              <p className="font-medium text-slate-800">
+                {talep.ulke || "-"}
+              </p>
+            </div>
+
+            <div className="bg-slate-50 rounded-xl p-4">
+              <p className="text-xs text-slate-500 mb-1">Tarih</p>
+              <p className="font-medium text-slate-800">
+                {talep.tarih?.toDate?.().toLocaleDateString("tr-TR") || "-"}
+              </p>
+            </div>
+
+            <div className="bg-slate-50 rounded-xl p-4">
+              <p className="text-xs text-slate-500 mb-1">Bütçe</p>
+              <p className="font-medium text-slate-800">
+                {talep.butce || "-"}
+              </p>
+            </div>
+
+            <div className="bg-slate-50 rounded-xl p-4">
+              <p className="text-xs text-slate-500 mb-1">Talep Sahibi</p>
+              <p className="font-medium text-slate-800">
+                {talepSahibiAdSoyad || "-"}
+              </p>
+            </div>
+          </div>
+
+          {kullaniciTalepSahibiMi && (
+            <button
+              onClick={handleTalepSil}
+              disabled={loading}
+              className="mt-6 border border-red-200 text-red-600 px-5 py-2.5 rounded-xl hover:bg-red-50 disabled:opacity-50 transition"
+            >
+              {loading ? "Siliniyor..." : "Talebi Sil"}
+            </button>
+          )}
+        </section>
+
+        {user && dogrulanmisKullaniciMi && !kullaniciTalepSahibiMi && (
+          <section className="bg-white rounded-2xl shadow-sm p-5 md:p-6">
+            <h2 className="text-lg font-semibold text-[#12345A] mb-4">
+              Teklif Ver
+            </h2>
+
+            <form onSubmit={handleTeklifVer} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">
+                  Fiyat (₺)
+                </label>
+                <input
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  value={fiyat}
+                  onChange={(e) => setFiyat(e.target.value)}
+                  className="w-full border border-slate-200 rounded-xl px-4 py-3 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">
+                  Teslim Tarihi
+                </label>
+                <input
+                  type="date"
+                  value={tarih}
+                  onChange={(e) => setTarih(e.target.value)}
+                  min={todayStr}
+                  className="w-full border border-slate-200 rounded-xl px-4 py-3 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">
+                  Not
+                </label>
+                <textarea
+                  value={not}
+                  onChange={(e) => setNot(e.target.value)}
+                  className="w-full border border-slate-200 rounded-xl px-4 py-3 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                  rows={3}
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full sm:w-auto bg-[#12345A] text-white px-6 py-3 rounded-xl hover:bg-[#1b4778] disabled:opacity-50 transition font-medium"
+              >
+                {loading ? "Gönderiliyor..." : "Teklif Ver"}
+              </button>
+            </form>
+          </section>
+        )}
+
+        {user && !dogrulanmisKullaniciMi && !kullaniciTalepSahibiMi && (
+          <div className="bg-blue-50 border border-blue-100 text-blue-900 p-4 rounded-xl">
+            Teklif verebilmek için önce e-posta adresinizi doğrulamanız gerekiyor.
+          </div>
+        )}
+
+        {!user && (
+          <div className="bg-blue-50 border border-blue-100 text-blue-900 p-4 rounded-xl">
+            Teklif verebilmek için giriş yapmalısınız.
+          </div>
+        )}
+
+        {eslesmeler.length > 0 && kullaniciTalepSahibiMi && (
+          <section className="bg-white rounded-2xl shadow-sm p-5 md:p-6">
+            <h2 className="text-xl font-semibold text-[#12345A] mb-4">
+              Teklif Verenler
+            </h2>
+
+            <ul className="space-y-3">
+              {eslesmeler.map((eslesme) => (
+                <li
+                  key={eslesme.id}
+                  className="border border-slate-100 rounded-xl p-4 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4"
+                >
+                  <div className="space-y-1">
+                    <p className="font-semibold text-slate-800">
+                      Fiyat: ₺{eslesme.teklif?.fiyat ?? "-"}
+                    </p>
+                    <p className="text-sm text-slate-600">
+                      Teslim Tarihi: {eslesme.teklif?.tarih || "-"}
+                    </p>
+                    <p className="text-sm text-slate-600">
+                      Not: {eslesme.teklif?.not || "-"}
+                    </p>
+                  </div>
+
+                  <button
+                    onClick={() => router.push(`/chat/${eslesme.id}`)}
+                    className="bg-[#12345A] text-white px-4 py-2.5 rounded-xl hover:bg-[#1b4778] transition"
+                  >
+                    Sohbete Git
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
     </main>
   );
 }
