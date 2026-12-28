@@ -39,11 +39,8 @@ export default function OfferDetail() {
       setDate(data.tarih || "");
 
       const user = auth.currentUser;
-      setAuthorized(
-        !!user && user.uid === data.teklifVerenId
-      );
+      setAuthorized(!!user && user.uid === data.teklifVerenId);
 
-      // Related request information
       if (data.talepId) {
         const requestRef = doc(db, "talepler", data.talepId);
         const requestSnap = await getDoc(requestRef);
@@ -53,14 +50,9 @@ export default function OfferDetail() {
 
           setRelatedRecord(requestData);
           setRelatedRecordType("Request");
-          setRequestTitle(
-            requestData.baslik || "Request Title"
-          );
+          setRequestTitle(requestData.baslik || "Request Title");
         }
-      }
-
-      // Related trip information
-      else if (data.yolculukId) {
+      } else if (data.yolculukId) {
         const tripRef = doc(db, "yolculuklar", data.yolculukId);
         const tripSnap = await getDoc(tripRef);
 
@@ -88,7 +80,6 @@ export default function OfferDetail() {
         }
       }
 
-      // Offer owner information
       if (data.teklifVerenId) {
         const userRef = doc(
           db,
@@ -136,7 +127,15 @@ export default function OfferDetail() {
     }
   };
 
-  if (!offer) return <p className="p-4">Loading...</p>;
+  if (!offer) {
+    return (
+      <div className="min-h-screen bg-slate-50 p-6">
+        <div className="max-w-2xl mx-auto bg-white rounded-2xl p-6 shadow-sm text-slate-600">
+          Loading...
+        </div>
+      </div>
+    );
+  }
 
   const relatedTitle =
     relatedRecord?.baslik ||
@@ -144,155 +143,142 @@ export default function OfferDetail() {
       ? `${relatedRecord?.kalkis || ""} → ${relatedRecord?.varis || ""}`
       : requestTitle || "-");
 
+  const infoRow = (label, value) => (
+    <div className="py-2 border-b border-slate-100 last:border-0">
+      <p className="text-xs font-medium text-slate-500 mb-1">
+        {label}
+      </p>
+      <p className="text-sm font-medium text-slate-800 whitespace-pre-wrap break-words">
+        {value}
+      </p>
+    </div>
+  );
+
   return (
-    <div className="p-4 max-w-xl mx-auto">
-      <div className="bg-gray-50 border p-4 rounded mb-6 space-y-2">
-
-        <p>
-          <strong>{relatedRecordType || "Related record"}:</strong>{" "}
-          {relatedTitle}
-        </p>
-
-        {relatedRecord?.aciklama && (
-          <p>
-            <strong>Description:</strong>{" "}
-            {relatedRecord.aciklama}
+    <div className="min-h-screen bg-slate-50 px-4 py-6">
+      <div className="max-w-2xl mx-auto">
+        <div className="bg-[#12345A] text-white rounded-2xl p-6 mb-6 shadow-sm">
+          <h1 className="text-2xl font-bold">Offer Details</h1>
+          <p className="text-blue-100 text-sm mt-2">
+            Offer and related record information
           </p>
-        )}
+        </div>
 
-        {relatedRecord?.kalkis && (
-          <p>
-            <strong>Departure:</strong> {relatedRecord.kalkis}
-          </p>
-        )}
+        <div className="bg-white rounded-2xl p-5 sm:p-6 shadow-sm mb-6">
+          <h2 className="text-lg font-bold text-[#12345A] mb-4">
+            {relatedRecordType || "Related Record"}
+          </h2>
 
-        {relatedRecord?.varis && (
-          <p>
-            <strong>Destination:</strong> {relatedRecord.varis}
-          </p>
-        )}
+          {infoRow("Title / Route", relatedTitle)}
 
-        {relatedRecord?.tarih && (
-          <p>
-            <strong>Trip Date:</strong> {relatedRecord.tarih}
-          </p>
-        )}
+          {relatedRecord?.aciklama &&
+            infoRow("Description", relatedRecord.aciklama)}
 
-        {relatedRecord?.not && (
-          <p>
-            <strong>Trip Note:</strong> {relatedRecord.not}
-          </p>
-        )}
+          {relatedRecord?.kalkis &&
+            infoRow("Departure", relatedRecord.kalkis)}
 
-        <p>
-          <strong>Offer Provider:</strong> {offererName || "-"}
-        </p>
+          {relatedRecord?.varis &&
+            infoRow("Destination", relatedRecord.varis)}
 
-        {relatedRecordType === "Trip" && (
-          <p>
-            <strong>Trip Owner:</strong> {tripOwnerName || "-"}
-          </p>
-        )}
+          {relatedRecord?.tarih &&
+            infoRow("Trip Date", relatedRecord.tarih)}
 
-        {offer.tarih && (
-          <p>
-            <strong>Delivery Date:</strong> {offer.tarih}
-          </p>
-        )}
+          {relatedRecord?.not &&
+            infoRow("Trip Note", relatedRecord.not)}
 
-        {offer.kalkisUlke && (
-          <p>
-            <strong>Departure Country:</strong> {offer.kalkisUlke}
-          </p>
-        )}
+          {infoRow("Offer Provider", offererName || "-")}
 
-        {offer.varisUlke && (
-          <p>
-            <strong>Destination Country:</strong> {offer.varisUlke}
-          </p>
-        )}
+          {relatedRecordType === "Trip" &&
+            infoRow("Trip Owner", tripOwnerName || "-")}
 
-        {offer.tahminiTarih && (
-          <p>
-            <strong>Estimated Arrival Date:</strong> {offer.tahminiTarih}
-          </p>
-        )}
+          {offer.tarih &&
+            infoRow("Delivery Date", offer.tarih)}
 
-        {offer.fiyat !== undefined && (
-          <p>
-            <strong>Offer Price:</strong> ₺{offer.fiyat}
-          </p>
-        )}
+          {offer.kalkisUlke &&
+            infoRow("Departure Country", offer.kalkisUlke)}
 
-        {offer.not && (
-          <p>
-            <strong>Offer Note:</strong> {offer.not}
-          </p>
-        )}
+          {offer.varisUlke &&
+            infoRow("Destination Country", offer.varisUlke)}
 
-        {typeof offer.mesajSayisi === "number" && (
-          <p>
-            <strong>Message Count:</strong> {offer.mesajSayisi}
-          </p>
+          {offer.tahminiTarih &&
+            infoRow("Estimated Arrival Date", offer.tahminiTarih)}
+
+          {offer.fiyat !== undefined &&
+            infoRow("Offer Price", `₺${offer.fiyat}`)}
+
+          {offer.not &&
+            infoRow("Offer Note", offer.not)}
+
+          {typeof offer.mesajSayisi === "number" &&
+            infoRow("Message Count", offer.mesajSayisi)}
+        </div>
+
+        {authorized ? (
+          <form
+            onSubmit={handleUpdate}
+            className="bg-white rounded-2xl p-5 sm:p-6 shadow-sm space-y-5"
+          >
+            <div>
+              <h2 className="text-lg font-bold text-[#12345A]">
+                Edit Offer
+              </h2>
+              <p className="text-sm text-slate-500 mt-1">
+                You can update your offer information.
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
+                Date
+              </label>
+              <input
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                min={todayStr}
+                className="w-full p-3 border border-slate-200 rounded-xl bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
+                Price (₺)
+              </label>
+              <input
+                type="number"
+                value={price}
+                onChange={(e) => setPrice(e.target.value)}
+                className="w-full p-3 border border-slate-200 rounded-xl bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
+                Note
+              </label>
+              <textarea
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                className="w-full p-3 border border-slate-200 rounded-xl bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500"
+                rows={4}
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="w-full bg-[#12345A] text-white font-semibold px-5 py-3 rounded-xl hover:bg-[#1b4778] transition"
+            >
+              Update Offer
+            </button>
+          </form>
+        ) : (
+          <div className="bg-blue-50 border border-blue-100 rounded-2xl p-4 text-sm text-[#12345A]">
+            This offer does not belong to you. You can only view it.
+          </div>
         )}
       </div>
-
-      {authorized ? (
-        <form
-          onSubmit={handleUpdate}
-          className="space-y-4 bg-white p-4 border rounded shadow-sm"
-        >
-          <div>
-            <label className="block text-sm font-medium mb-1">
-              Date
-            </label>
-            <input
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              min={todayStr}
-              className="w-full p-2 border rounded"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium mb-1">
-              Price (₺)
-            </label>
-            <input
-              type="number"
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-              className="w-full p-2 border rounded"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium mb-1">
-              Note
-            </label>
-            <textarea
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              className="w-full p-2 border rounded"
-              rows={4}
-            />
-          </div>
-
-          <button
-            type="submit"
-            className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
-          >
-            Update Offer
-          </button>
-        </form>
-      ) : (
-        <p className="text-red-600 text-sm">
-          This offer does not belong to you. You can only view it.
-        </p>
-      )}
     </div>
   );
 }
