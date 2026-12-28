@@ -120,55 +120,102 @@ export default function RecordDetail() {
     }
   };
 
-  const handleDeleteRecord = async () => {
-    const confirmed = confirm(
-      "Are you sure you want to delete this listing?"
+const handleDeleteRecord = async () => {
+  const confirmed = confirm(
+    tur === "yolculuk"
+      ? "Are you sure you want to delete this trip?"
+      : "Are you sure you want to delete this request?"
+  );
+
+  if (!confirmed) return;
+
+  try {
+    const collectionName =
+      tur === "yolculuk" ? "yolculuklar" : "talepler";
+
+    const field =
+      tur === "yolculuk" ? "yolculukId" : "talepId";
+
+    // Find related offers
+    const offerQuery = query(
+      collection(db, "teklifler"),
+      where(field, "==", id)
     );
 
-    if (!confirmed) return;
+    const offerSnapshot = await getDocs(offerQuery);
 
-    try {
-      const collectionName =
-        tur === "yolculuk" ? "yolculuklar" : "talepler";
+    // Find related matches
+    const matchQuery = query(
+      collection(db, "eslesmeler"),
+      where(field, "==", id)
+    );
 
-      const field =
-        tur === "yolculuk" ? "yolculukId" : "talepId";
+    const matchSnapshot = await getDocs(matchQuery);
 
-      const recordRef = doc(db, collectionName, id);
+    // Include matches linked through offers
+    const matchMap = new Map();
 
-      const offerQuery = query(
-        collection(db, "teklifler"),
-        where(field, "==", id)
+    matchSnapshot.docs.forEach((matchDoc) => {
+      matchMap.set(matchDoc.id, matchDoc);
+    });
+
+    const offerIds = offerSnapshot.docs.map(
+      (offerDoc) => offerDoc.id
+    );
+
+    for (const offerId of offerIds) {
+      const q = query(
+        collection(db, "eslesmeler"),
+        where("teklifId", "==", offerId)
       );
 
-      const offerSnapshot = await getDocs(offerQuery);
+      const snapshot = await getDocs(q);
 
-      for (const offerDoc of offerSnapshot.docs) {
-        const offerId = offerDoc.id;
+      snapshot.docs.forEach((matchDoc) => {
+        matchMap.set(matchDoc.id, matchDoc);
+      });
+    }
 
-        const messageQuery = query(
-          collection(db, "mesajlar"),
-          where("teklifId", "==", offerId)
-        );
+    // Delete chat messages, chat documents and matches
+    for (const matchDoc of matchMap.values()) {
+      const chatRef = doc(db, "chat", matchDoc.id);
+      const messagesRef = collection(
+        db,
+        "chat",
+        matchDoc.id,
+        "messages"
+      );
 
-        const messageSnapshot = await getDocs(messageQuery);
+      const messagesSnapshot = await getDocs(messagesRef);
 
-        for (const messageDoc of messageSnapshot.docs) {
-          await deleteDoc(messageDoc.ref);
-        }
-
-        await deleteDoc(offerDoc.ref);
+      for (const messageDoc of messagesSnapshot.docs) {
+        await deleteDoc(messageDoc.ref);
       }
 
-      await deleteDoc(recordRef);
-
-      alert("The listing, related offers, and messages have been deleted.");
-
-      router.push("/en/profil");
-    } catch (error) {
-      alert("Deletion failed: " + error.message);
+      await deleteDoc(chatRef);
+      await deleteDoc(matchDoc.ref);
     }
-  };
+
+    // Delete related offers
+    for (const offerDoc of offerSnapshot.docs) {
+      await deleteDoc(offerDoc.ref);
+    }
+
+    // Delete the main request or trip
+    await deleteDoc(doc(db, collectionName, id));
+
+    alert(
+      tur === "yolculuk"
+        ? "The trip and related records have been deleted."
+        : "The request and related records have been deleted."
+    );
+
+    router.push("/en/profil");
+  } catch (error) {
+    alert("Deletion failed: " + error.message);
+  }
+};
+
 
   useEffect(() => {
     const fetchRecord = async () => {
