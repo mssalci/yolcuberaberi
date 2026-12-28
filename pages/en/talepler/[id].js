@@ -18,29 +18,28 @@ export default function RequestDetail() {
   const { id } = router.query;
 
   const [request, setRequest] = useState(null);
-  const [requestNotFound, setRequestNotFound] = useState(false);
   const [price, setPrice] = useState("");
   const [note, setNote] = useState("");
   const [date, setDate] = useState("");
   const [loading, setLoading] = useState(false);
+  const [requestLoading, setRequestLoading] = useState(true);
   const [matches, setMatches] = useState([]);
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [emailVerified, setEmailVerified] = useState(false);
   const [requestOwnerName, setRequestOwnerName] = useState("");
 
-  const todayStr = (() => {
-    const today = new Date();
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, "0");
-    const day = String(today.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
-  })();
+  const today = new Date();
+  const todayStr = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, "0"),
+    String(today.getDate()).padStart(2, "0"),
+  ].join("-");
 
   useEffect(() => {
     const unsubscribe = auth.onAuthStateChanged((currentUser) => {
       setUser(currentUser);
-      setEmailVerified(currentUser?.emailVerified || false);
+      setEmailVerified(currentUser?.emailVerified === true);
       setAuthLoading(false);
     });
 
@@ -48,15 +47,18 @@ export default function RequestDetail() {
   }, []);
 
   useEffect(() => {
-    if (!id) return;
+    if (!router.isReady || !id) return;
+
+    let cancelled = false;
 
     const fetchRequest = async () => {
+      setRequestLoading(true);
+
       try {
-        const requestRef = doc(db, "talepler", id);
-        const requestSnap = await getDoc(requestRef);
+        const requestSnap = await getDoc(doc(db, "talepler", id));
 
         if (!requestSnap.exists()) {
-          setRequestNotFound(true);
+          if (!cancelled) setRequest(null);
           return;
         }
 
@@ -65,27 +67,42 @@ export default function RequestDetail() {
           ...requestSnap.data(),
         };
 
+        if (cancelled) return;
+
         setRequest(requestData);
 
         if (requestData.kullaniciId) {
-          const userRef = doc(
-            db,
-            "kullanicilar",
-            requestData.kullaniciId
+          const userSnap = await getDoc(
+            doc(db, "kullanicilar", requestData.kullaniciId)
           );
 
-          const userSnap = await getDoc(userRef);
-
-          if (userSnap.exists()) {
+          if (!cancelled) {
             setRequestOwnerName(
-              userSnap.data().adSoyad || "Unknown"
+              userSnap.exists()
+                ? userSnap.data().adSoyad || "Unknown"
+                : "Unknown"
             );
           }
         }
       } catch (error) {
         console.error("Error fetching request:", error);
+        if (!cancelled) setRequest(null);
+      } finally {
+        if (!cancelled) setRequestLoading(false);
       }
     };
+
+    fetchRequest();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [router.isReady, id]);
+
+  useEffect(() => {
+    if (!router.isReady || !id) return;
+
+    let cancelled = false;
 
     const fetchMatches = async () => {
       try {
@@ -99,7 +116,6 @@ export default function RequestDetail() {
 
         for (const matchDoc of snapshot.docs) {
           const matchData = matchDoc.data();
-
           let offer = null;
 
           if (matchData.teklifId) {
@@ -119,18 +135,23 @@ export default function RequestDetail() {
           });
         }
 
-        setMatches(data);
+        if (!cancelled) setMatches(data);
       } catch (error) {
         console.error("Error fetching matches:", error);
       }
     };
 
-    fetchRequest();
     fetchMatches();
-  }, [id]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [router.isReady, id]);
 
   const handleSubmitOffer = async (e) => {
     e.preventDefault();
+
+    if (loading) return;
 
     const currentUser = auth.currentUser;
 
@@ -140,41 +161,57 @@ export default function RequestDetail() {
     }
 
     try {
-      await currentUser.reload();
-      await currentUser.getIdToken(true);
+      setLoading(true);
 
-      if (!currentUser.emailVerified) {
+      await currentUser.reload();
+
+      const refreshedUser = auth.currentUser;
+
+      if (!refreshedUser || !refreshedUser.emailVerified) {
+        setUser(refreshedUser || null);
         setEmailVerified(false);
+
         alert(
           "You must verify your email address before submitting an offer."
         );
         return;
       }
 
+      await refreshedUser.getIdToken(true);
+
+      setUser(refreshedUser);
       setEmailVerified(true);
 
-      if (!request || request.kullaniciId === currentUser.uid) {
+      if (!request) {
+        alert("Request information has not loaded yet.");
+        return;
+      }
+
+      if (request.kullaniciId === refreshedUser.uid) {
         alert("You cannot submit an offer for your own request.");
         return;
       }
 
       const parsedPrice = Number(price);
 
-      if (!price || !Number.isFinite(parsedPrice) || parsedPrice <= 0) {
-        alert("Please enter a valid price.");
+      if (!Number.isFinite(parsedPrice) || parsedPrice <= 0) {
+        alert("Please enter a valid price greater than zero.");
         return;
       }
 
-      if (!date || date < todayStr) {
+      if (!date) {
+        alert("Please select a delivery date.");
+        return;
+      }
+
+      if (date < todayStr) {
         alert("The delivery date cannot be earlier than today.");
         return;
       }
 
-      setLoading(true);
-
       const existingOffersQuery = query(
         collection(db, "teklifler"),
-        where("teklifVerenId", "==", currentUser.uid)
+        where("teklifVerenId", "==", refreshedUser.uid)
       );
 
       const existingOffersSnapshot = await getDocs(
@@ -189,7 +226,7 @@ export default function RequestDetail() {
       }
 
       const existingMatch = matches.some(
-        (match) => match.teklifVerenId === currentUser.uid
+        (match) => match.teklifVerenId === refreshedUser.uid
       );
 
       if (existingMatch) {
@@ -198,15 +235,14 @@ export default function RequestDetail() {
       }
 
       const batch = writeBatch(db);
-
       const offerRef = doc(collection(db, "teklifler"));
       const matchRef = doc(collection(db, "eslesmeler"));
 
       batch.set(offerRef, {
         talepId: request.id,
-        teklifVerenId: currentUser.uid,
+        teklifVerenId: refreshedUser.uid,
         fiyat: parsedPrice,
-        not: note,
+        not: note.trim(),
         tarih: date,
         olusturmaZamani: serverTimestamp(),
       });
@@ -214,65 +250,73 @@ export default function RequestDetail() {
       batch.set(matchRef, {
         talepId: request.id,
         teklifId: offerRef.id,
-        teklifVerenId: currentUser.uid,
-        talepSahibiId: request.kullaniciId || null,
+        teklifVerenId: refreshedUser.uid,
+        talepSahibiId: request.kullaniciId,
         olusturmaZamani: serverTimestamp(),
       });
 
-await batch.commit();
+      await batch.commit();
 
-// Send email notification to the request owner.
-try {
-  const idToken = await currentUser.getIdToken();
+      try {
+        const idToken = await refreshedUser.getIdToken();
 
-  const response = await fetch("/api/teklif-bildir", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${idToken}`,
-    },
-    body: JSON.stringify({
-      offerId: offerRef.id,
-    }),
-  });
+        const response = await fetch("/api/teklif-bildir", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${idToken}`,
+          },
+          body: JSON.stringify({
+            offerId: offerRef.id,
+          }),
+        });
 
-  if (!response.ok) {
-    console.error(
-      "Offer email notification failed:",
-      await response.text()
-    );
-  }
-} catch (notificationError) {
-  console.error("Email notification error:", notificationError);
-}
+        if (!response.ok) {
+          console.error(
+            "Offer email notification failed:",
+            await response.text()
+          );
+        }
+      } catch (notificationError) {
+        console.error("Email notification error:", notificationError);
+      }
 
-alert("Your offer and match have been created successfully.");
+      alert("Your offer and match have been created successfully.");
 
       setPrice("");
       setNote("");
       setDate("");
+
       router.reload();
     } catch (error) {
       console.error("Offer/match error:", error);
-      alert("An error occurred. Please try again.");
+
+      if (error.code === "permission-denied") {
+        alert(
+          "You do not have permission to perform this action. Please check your email verification and account."
+        );
+      } else {
+        alert("An error occurred. Please try again.");
+      }
     } finally {
       setLoading(false);
     }
   };
 
-  
   const handleDeleteRequest = async () => {
     const currentUser = auth.currentUser;
 
-    if (!currentUser || !request) return;
-
-    if (request.kullaniciId !== currentUser.uid) {
+    if (
+      !currentUser ||
+      !request ||
+      request.kullaniciId !== currentUser.uid
+    ) {
       alert("You are not authorized to delete this request.");
       return;
     }
 
     const confirmed = confirm(
-      "Are you sure you want to delete this request and all related offers and messages?"
+      "Are you sure you want to delete this request, its offers, matches, and messages?"
     );
 
     if (!confirmed) return;
@@ -287,9 +331,7 @@ alert("Your offer and match have been created successfully.");
 
       const matchesSnapshot = await getDocs(matchesQuery);
 
-      // Delete messages and their associated matches.
       for (const matchDoc of matchesSnapshot.docs) {
-        // Delete messages in the match's chat.
         const messagesQuery = collection(
           db,
           "chat",
@@ -303,11 +345,9 @@ alert("Your offer and match have been created successfully.");
           await deleteDoc(messageDoc.ref);
         }
 
-        // Delete the match.
         await deleteDoc(matchDoc.ref);
       }
 
-      // Delete related offers.
       const offersQuery = query(
         collection(db, "teklifler"),
         where("talepId", "==", request.id)
@@ -319,182 +359,223 @@ alert("Your offer and match have been created successfully.");
         await deleteDoc(offerDoc.ref);
       }
 
-      // Finally, delete the request.
       await deleteDoc(doc(db, "talepler", request.id));
 
-      alert("The request, its offers, matches, and messages have been deleted.");
+      alert(
+        "The request, its offers, matches, and messages have been deleted."
+      );
 
       router.push("/en/talepler");
     } catch (error) {
       console.error("Error deleting request:", error);
-      alert("The request could not be deleted.");
+
+      if (error.code === "permission-denied") {
+        alert("You do not have permission to delete this request.");
+      } else {
+        alert(
+          "An error occurred while deleting the request. Some records may have been deleted."
+        );
+      }
     } finally {
       setLoading(false);
     }
   };
 
-
   const isRequestOwner =
-    user && request?.kullaniciId === user.uid;
+    !!user && !!request && request.kullaniciId === user.uid;
 
-  if (!id || authLoading) {
-    return <p className="text-center mt-10">Loading...</p>;
-  }
-
-  if (requestNotFound) {
+  if (!router.isReady || authLoading || requestLoading) {
     return (
-      <p className="text-center mt-10">
-        This request could not be found.
-      </p>
+      <main className="min-h-screen bg-slate-50 flex items-center justify-center px-4">
+        <p className="text-slate-600">Loading...</p>
+      </main>
     );
   }
 
   if (!request) {
-    return <p className="text-center mt-10">Loading...</p>;
+    return (
+      <main className="min-h-screen bg-slate-50 px-4 py-10">
+        <div className="max-w-3xl mx-auto bg-white rounded-2xl shadow-sm p-8 text-center">
+          <p className="text-slate-600">
+            This request could not be found.
+          </p>
+        </div>
+      </main>
+    );
   }
 
   return (
-    <main className="max-w-3xl mx-auto px-4 py-10">
-      <h1 className="text-2xl font-bold mb-4">
-        {request.baslik}
-      </h1>
+    <main className="min-h-screen bg-slate-50 px-4 py-8 md:py-10">
+      <div className="max-w-3xl mx-auto space-y-6">
+        <section className="bg-[#12345A] text-white rounded-2xl p-6 md:p-8 shadow-sm">
+          <p className="text-sm text-blue-200 mb-2">
+            ALONGET Yolcu Beraberi
+          </p>
+          <h1 className="text-2xl md:text-3xl font-bold break-words">
+            {request.baslik}
+          </h1>
+          <p className="text-blue-100 mt-3 text-sm">
+            Request details
+          </p>
+        </section>
 
-      <p className="text-gray-700 mb-2">
-        {request.aciklama}
-      </p>
-
-      <p className="text-gray-600 text-sm mb-1">
-        Country/City: {request.ulke || "-"}
-      </p>
-
-      <p className="text-gray-600 text-sm mb-1">
-        Date:{" "}
-        {request.tarih?.toDate?.().toLocaleDateString("en-GB") || "-"}
-      </p>
-
-      <p className="text-gray-600 text-sm mb-1">
-        Budget: {request.butce || "-"}
-      </p>
-
-      <p className="text-gray-600 text-sm mb-6">
-        Request Owner: {requestOwnerName || "-"}
-      </p>
-
-      {isRequestOwner && (
-        <button
-          onClick={handleDeleteRequest}
-          disabled={loading}
-          className="mb-6 bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 disabled:opacity-50"
-        >
-          {loading ? "Deleting..." : "Delete Request"}
-        </button>
-      )}
-
-      {user && !isRequestOwner && !emailVerified && (
-        <div className="bg-yellow-100 text-yellow-800 p-4 rounded mb-8">
-          You must verify your email address before submitting an offer.
-        </div>
-      )}
-
-      {!user && (
-        <div className="bg-gray-100 p-4 rounded mb-8">
-          You must log in to submit an offer.
-        </div>
-      )}
-
-      {user && !isRequestOwner && emailVerified && (
-        <form
-          onSubmit={handleSubmitOffer}
-          className="space-y-4 bg-gray-100 p-4 rounded mb-8"
-        >
-          <div>
-            <label className="block text-sm font-medium">
-              Price (₺)
-            </label>
-            <input
-              type="number"
-              min="0.01"
-              step="0.01"
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-              className="w-full border rounded px-3 py-2"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium">
-              Delivery Date
-            </label>
-            <input
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              min={todayStr}
-              className="w-full border rounded px-3 py-2"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium">
-              Note
-            </label>
-            <textarea
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              className="w-full border rounded px-3 py-2"
-              rows={3}
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 disabled:opacity-50"
-          >
-            {loading ? "Submitting..." : "Submit Offer"}
-          </button>
-        </form>
-      )}
-
-      {matches.length > 0 && isRequestOwner && (
-        <section>
-          <h2 className="text-xl font-semibold mb-4">
-            Offers Received
+        <section className="bg-white rounded-2xl shadow-sm p-5 md:p-6">
+          <h2 className="text-lg font-semibold text-[#12345A] mb-3">
+            Request Description
           </h2>
 
-          <ul className="space-y-3">
-            {matches.map((match) => (
-              <li
-                key={match.id}
-                className="p-3 bg-white rounded shadow flex justify-between items-center"
-              >
-                <div>
-                  <p className="font-medium">
-                    Price: ₺{match.offer?.fiyat ?? "-"}
-                  </p>
+          <p className="text-slate-700 leading-relaxed whitespace-pre-wrap">
+            {request.aciklama}
+          </p>
 
-                  <p className="text-sm text-gray-600">
-                    Delivery Date: {match.offer?.tarih || "-"}
-                  </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-6">
+            <div className="bg-slate-50 rounded-xl p-4">
+              <p className="text-xs text-slate-500 mb-1">Country / City</p>
+              <p className="font-medium text-slate-800">
+                {request.ulke || "-"}
+              </p>
+            </div>
 
-                  <p className="text-sm text-gray-600">
-                    Note: {match.offer?.not || "-"}
-                  </p>
-                </div>
+            <div className="bg-slate-50 rounded-xl p-4">
+              <p className="text-xs text-slate-500 mb-1">Date</p>
+              <p className="font-medium text-slate-800">
+                {request.tarih?.toDate?.().toLocaleDateString("en-GB") || "-"}
+              </p>
+            </div>
 
-                <button
-                  onClick={() => router.push(`/en/chat/${match.id}`)}
-                  className="bg-blue-500 text-white px-3 py-1 rounded"
-                >
-                  Open Chat
-                </button>
-              </li>
-            ))}
-          </ul>
+            <div className="bg-slate-50 rounded-xl p-4">
+              <p className="text-xs text-slate-500 mb-1">Budget</p>
+              <p className="font-medium text-slate-800">
+                {request.butce || "-"}
+              </p>
+            </div>
+
+            <div className="bg-slate-50 rounded-xl p-4">
+              <p className="text-xs text-slate-500 mb-1">Request Owner</p>
+              <p className="font-medium text-slate-800">
+                {requestOwnerName || "-"}
+              </p>
+            </div>
+          </div>
+
+          {isRequestOwner && (
+            <button
+              onClick={handleDeleteRequest}
+              disabled={loading}
+              className="mt-6 border border-red-200 text-red-600 px-5 py-2.5 rounded-xl hover:bg-red-50 disabled:opacity-50 transition"
+            >
+              {loading ? "Deleting..." : "Delete Request"}
+            </button>
+          )}
         </section>
-      )}
+
+        {user && !isRequestOwner && !emailVerified && (
+          <div className="bg-blue-50 border border-blue-100 text-blue-900 p-4 rounded-xl">
+            You must verify your email address before submitting an offer.
+          </div>
+        )}
+
+        {!user && (
+          <div className="bg-blue-50 border border-blue-100 text-blue-900 p-4 rounded-xl">
+            You must log in to submit an offer.
+          </div>
+        )}
+
+        {user && !isRequestOwner && emailVerified && (
+          <section className="bg-white rounded-2xl shadow-sm p-5 md:p-6">
+            <h2 className="text-lg font-semibold text-[#12345A] mb-4">
+              Submit an Offer
+            </h2>
+
+            <form onSubmit={handleSubmitOffer} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">
+                  Price (₺)
+                </label>
+                <input
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  value={price}
+                  onChange={(e) => setPrice(e.target.value)}
+                  className="w-full border border-slate-200 rounded-xl px-4 py-3 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">
+                  Delivery Date
+                </label>
+                <input
+                  type="date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  min={todayStr}
+                  className="w-full border border-slate-200 rounded-xl px-4 py-3 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">
+                  Note
+                </label>
+                <textarea
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  className="w-full border border-slate-200 rounded-xl px-4 py-3 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                  rows={3}
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full sm:w-auto bg-[#12345A] text-white px-6 py-3 rounded-xl hover:bg-[#1b4778] disabled:opacity-50 transition font-medium"
+              >
+                {loading ? "Submitting..." : "Submit Offer"}
+              </button>
+            </form>
+          </section>
+        )}
+
+        {matches.length > 0 && isRequestOwner && (
+          <section className="bg-white rounded-2xl shadow-sm p-5 md:p-6">
+            <h2 className="text-xl font-semibold text-[#12345A] mb-4">
+              Offers Received
+            </h2>
+
+            <ul className="space-y-3">
+              {matches.map((match) => (
+                <li
+                  key={match.id}
+                  className="border border-slate-100 rounded-xl p-4 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4"
+                >
+                  <div className="space-y-1">
+                    <p className="font-semibold text-slate-800">
+                      Price: ₺{match.offer?.fiyat ?? "-"}
+                    </p>
+                    <p className="text-sm text-slate-600">
+                      Delivery Date: {match.offer?.tarih || "-"}
+                    </p>
+                    <p className="text-sm text-slate-600">
+                      Note: {match.offer?.not || "-"}
+                    </p>
+                  </div>
+
+                  <button
+                    onClick={() => router.push(`/en/chat/${match.id}`)}
+                    className="bg-[#12345A] text-white px-4 py-2.5 rounded-xl hover:bg-[#1b4778] transition"
+                  >
+                    Open Chat
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
     </main>
   );
 }
