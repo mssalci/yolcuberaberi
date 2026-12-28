@@ -117,48 +117,103 @@ export default function KayitDetay() {
     }
   };
 
-  const handleTalepSil = async () => {
-    const onay = confirm(
-      "Bu talebi silmek istediğinize emin misiniz?"
+  
+const handleTalepSil = async () => {
+  const onay = confirm(
+    tur === "yolculuk"
+      ? "Bu yolculuğu silmek istediğinize emin misiniz?"
+      : "Bu talebi silmek istediğinize emin misiniz?"
+  );
+
+  if (!onay) return;
+
+  try {
+    const koleksiyon =
+      tur === "yolculuk" ? "yolculuklar" : "talepler";
+
+    const alan =
+      tur === "yolculuk" ? "yolculukId" : "talepId";
+
+    // İlgili teklifleri bul
+    const teklifQuery = query(
+      collection(db, "teklifler"),
+      where(alan, "==", id)
     );
 
-    if (!onay) return;
+    const teklifSnapshot = await getDocs(teklifQuery);
 
-    try {
-      const talepRef = doc(db, "talepler", id);
+    // İlgili eşleşmeleri bul
+    const eslesmeQuery = query(
+      collection(db, "eslesmeler"),
+      where(alan, "==", id)
+    );
 
-      const teklifQuery = query(
-        collection(db, "teklifler"),
-        where("talepId", "==", id)
+    const eslesmeSnapshot = await getDocs(eslesmeQuery);
+
+    // Tekliflere bağlı eşleşmeleri de kapsa
+    const eslesmeMap = new Map();
+
+    eslesmeSnapshot.docs.forEach((eslesmeDoc) => {
+      eslesmeMap.set(eslesmeDoc.id, eslesmeDoc);
+    });
+
+    const teklifIdleri = teklifSnapshot.docs.map(
+      (teklifDoc) => teklifDoc.id
+    );
+
+    for (const teklifId of teklifIdleri) {
+      const q = query(
+        collection(db, "eslesmeler"),
+        where("teklifId", "==", teklifId)
       );
 
-      const teklifSnapshot = await getDocs(teklifQuery);
+      const snapshot = await getDocs(q);
 
-      for (const teklifDoc of teklifSnapshot.docs) {
-        const teklifId = teklifDoc.id;
+      snapshot.docs.forEach((eslesmeDoc) => {
+        eslesmeMap.set(eslesmeDoc.id, eslesmeDoc);
+      });
+    }
 
-        const mesajQuery = query(
-          collection(db, "mesajlar"),
-          where("teklifId", "==", teklifId)
-        );
+    // Her eşleşmenin sohbet mesajlarını ve sohbet kaydını sil
+    for (const eslesmeDoc of eslesmeMap.values()) {
+      const chatRef = doc(db, "chat", eslesmeDoc.id);
+      const messagesRef = collection(
+        db,
+        "chat",
+        eslesmeDoc.id,
+        "messages"
+      );
 
-        const mesajSnapshot = await getDocs(mesajQuery);
+      const messagesSnapshot = await getDocs(messagesRef);
 
-        for (const mesajDoc of mesajSnapshot.docs) {
-          await deleteDoc(doc(db, "mesajlar", mesajDoc.id));
-        }
-
-        await deleteDoc(doc(db, "teklifler", teklifId));
+      for (const messageDoc of messagesSnapshot.docs) {
+        await deleteDoc(messageDoc.ref);
       }
 
-      await deleteDoc(talepRef);
-
-      alert("Talep ve ilişkili teklifler ile mesajlar silindi.");
-      router.push("/profil");
-    } catch (err) {
-      alert("Silme işlemi başarısız: " + err.message);
+      await deleteDoc(chatRef);
+      await deleteDoc(eslesmeDoc.ref);
     }
-  };
+
+    // İlgili teklifleri sil
+    for (const teklifDoc of teklifSnapshot.docs) {
+      await deleteDoc(teklifDoc.ref);
+    }
+
+    // Ana talep veya yolculuk kaydını sil
+    await deleteDoc(doc(db, koleksiyon, id));
+
+    alert(
+      tur === "yolculuk"
+        ? "Yolculuk ve ilişkili kayıtlar silindi."
+        : "Talep ve ilişkili kayıtlar silindi."
+    );
+
+    router.push("/profil");
+  } catch (err) {
+    alert("Silme işlemi başarısız: " + err.message);
+  }
+};
+
 
   useEffect(() => {
     const fetchKayit = async () => {
