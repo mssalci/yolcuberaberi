@@ -39,11 +39,8 @@ export default function TeklifDetay() {
       setTarih(data.tarih || "");
 
       const user = auth.currentUser;
-      setYetkili(
-        !!user && user.uid === data.teklifVerenId
-      );
+      setYetkili(!!user && user.uid === data.teklifVerenId);
 
-      // İlgili talep bilgileri
       if (data.talepId) {
         const talepRef = doc(db, "talepler", data.talepId);
         const talepSnap = await getDoc(talepRef);
@@ -53,14 +50,9 @@ export default function TeklifDetay() {
 
           setIlgiliKayit(talepData);
           setIlgiliKayitTipi("Talep");
-          setTalepBaslik(
-            talepData.baslik || "Talep Başlığı"
-          );
+          setTalepBaslik(talepData.baslik || "Talep Başlığı");
         }
-      }
-
-      // İlgili yolculuk bilgileri
-      else if (data.yolculukId) {
+      } else if (data.yolculukId) {
         const yolculukRef = doc(
           db,
           "yolculuklar",
@@ -93,7 +85,6 @@ export default function TeklifDetay() {
         }
       }
 
-      // Teklif veren kişi bilgileri
       if (data.teklifVerenId) {
         const kullaniciRef = doc(
           db,
@@ -141,7 +132,15 @@ export default function TeklifDetay() {
     }
   };
 
-  if (!teklif) return <p className="p-4">Yükleniyor...</p>;
+  if (!teklif) {
+    return (
+      <div className="min-h-screen bg-slate-50 p-6">
+        <div className="max-w-2xl mx-auto bg-white rounded-2xl p-6 shadow-sm text-slate-600">
+          Yükleniyor...
+        </div>
+      </div>
+    );
+  }
 
   const ilgiliBaslik =
     ilgiliKayit?.baslik ||
@@ -149,157 +148,148 @@ export default function TeklifDetay() {
       ? `${ilgiliKayit?.kalkis || ""} → ${ilgiliKayit?.varis || ""}`
       : talepBaslik || "-");
 
+  const bilgiSatiri = (baslik, deger) => (
+    <div className="py-2 border-b border-slate-100 last:border-0">
+      <p className="text-xs font-medium text-slate-500 mb-1">
+        {baslik}
+      </p>
+      <p className="text-sm font-medium text-slate-800 whitespace-pre-wrap break-words">
+        {deger}
+      </p>
+    </div>
+  );
+
   return (
-    <div className="p-4 max-w-xl mx-auto">
-      <div className="bg-gray-50 border p-4 rounded mb-6 space-y-2">
-
-        <p>
-          <strong>{ilgiliKayitTipi || "İlgili Kayıt"}:</strong>{" "}
-          {ilgiliBaslik}
-        </p>
-
-        {ilgiliKayit?.aciklama && (
-          <p>
-            <strong>Açıklama:</strong>{" "}
-            {ilgiliKayit.aciklama}
+    <div className="min-h-screen bg-slate-50 px-4 py-6">
+      <div className="max-w-2xl mx-auto">
+        <div className="bg-[#12345A] text-white rounded-2xl p-6 mb-6 shadow-sm">
+          <h1 className="text-2xl font-bold">Teklif Detayı</h1>
+          <p className="text-blue-100 text-sm mt-2">
+            Teklif ve ilgili kayıt bilgileri
           </p>
-        )}
+        </div>
 
-        {ilgiliKayit?.kalkis && (
-          <p>
-            <strong>Kalkış:</strong> {ilgiliKayit.kalkis}
-          </p>
-        )}
+        <div className="bg-white rounded-2xl p-5 sm:p-6 shadow-sm mb-6">
+          <h2 className="text-lg font-bold text-[#12345A] mb-4">
+            {ilgiliKayitTipi || "İlgili Kayıt"}
+          </h2>
 
-        {ilgiliKayit?.varis && (
-          <p>
-            <strong>Varış:</strong> {ilgiliKayit.varis}
-          </p>
-        )}
+          {bilgiSatiri("Başlık / Güzergâh", ilgiliBaslik)}
 
-        {ilgiliKayit?.tarih && (
-          <p>
-            <strong>Yolculuk Tarihi:</strong> {ilgiliKayit.tarih}
-          </p>
-        )}
+          {ilgiliKayit?.aciklama &&
+            bilgiSatiri("Açıklama", ilgiliKayit.aciklama)}
 
-        {ilgiliKayit?.not && (
-          <p>
-            <strong>Yolculuk Notu:</strong> {ilgiliKayit.not}
-          </p>
-        )}
+          {ilgiliKayit?.kalkis &&
+            bilgiSatiri("Kalkış", ilgiliKayit.kalkis)}
 
-        <p>
-          <strong>Teklif Veren:</strong> {teklifVerenAd || "-"}
-        </p>
+          {ilgiliKayit?.varis &&
+            bilgiSatiri("Varış", ilgiliKayit.varis)}
 
-        {ilgiliKayitTipi === "Yolculuk" && (
-          <p>
-            <strong>Yolculuk Sahibi:</strong>{" "}
-            {yolculukSahibiAd || "-"}
-          </p>
-        )}
+          {ilgiliKayit?.tarih &&
+            bilgiSatiri("Yolculuk Tarihi", ilgiliKayit.tarih)}
 
-        {teklif.tarih && (
-          <p>
-            <strong>Teslim Tarihi:</strong> {teklif.tarih}
-          </p>
-        )}
+          {ilgiliKayit?.not &&
+            bilgiSatiri("Yolculuk Notu", ilgiliKayit.not)}
 
-        {teklif.kalkisUlke && (
-          <p>
-            <strong>Kalkış Ülkesi:</strong> {teklif.kalkisUlke}
-          </p>
-        )}
+          {bilgiSatiri("Teklif Veren", teklifVerenAd || "-")}
 
-        {teklif.varisUlke && (
-          <p>
-            <strong>Varış Ülkesi:</strong> {teklif.varisUlke}
-          </p>
-        )}
+          {ilgiliKayitTipi === "Yolculuk" &&
+            bilgiSatiri(
+              "Yolculuk Sahibi",
+              yolculukSahibiAd || "-"
+            )}
 
-        {teklif.tahminiTarih && (
-          <p>
-            <strong>Tahmini Geliş Tarihi:</strong>{" "}
-            {teklif.tahminiTarih}
-          </p>
-        )}
+          {teklif.tarih &&
+            bilgiSatiri("Teslim Tarihi", teklif.tarih)}
 
-        {teklif.fiyat !== undefined && (
-          <p>
-            <strong>Teklif Fiyatı:</strong> ₺{teklif.fiyat}
-          </p>
-        )}
+          {teklif.kalkisUlke &&
+            bilgiSatiri("Kalkış Ülkesi", teklif.kalkisUlke)}
 
-        {teklif.not && (
-          <p>
-            <strong>Teklif Notu:</strong> {teklif.not}
-          </p>
-        )}
+          {teklif.varisUlke &&
+            bilgiSatiri("Varış Ülkesi", teklif.varisUlke)}
 
-        {typeof teklif.mesajSayisi === "number" && (
-          <p>
-            <strong>Mesaj Sayısı:</strong> {teklif.mesajSayisi}
-          </p>
+          {teklif.tahminiTarih &&
+            bilgiSatiri(
+              "Tahmini Geliş Tarihi",
+              teklif.tahminiTarih
+            )}
+
+          {teklif.fiyat !== undefined &&
+            bilgiSatiri("Teklif Fiyatı", `₺${teklif.fiyat}`)}
+
+          {teklif.not &&
+            bilgiSatiri("Teklif Notu", teklif.not)}
+
+          {typeof teklif.mesajSayisi === "number" &&
+            bilgiSatiri("Mesaj Sayısı", teklif.mesajSayisi)}
+        </div>
+
+        {yetkili ? (
+          <form
+            onSubmit={handleUpdate}
+            className="bg-white rounded-2xl p-5 sm:p-6 shadow-sm space-y-5"
+          >
+            <div>
+              <h2 className="text-lg font-bold text-[#12345A]">
+                Teklifi Düzenle
+              </h2>
+              <p className="text-sm text-slate-500 mt-1">
+                Teklif bilgilerinizi güncelleyebilirsiniz.
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
+                Tarih
+              </label>
+              <input
+                type="date"
+                value={tarih}
+                onChange={(e) => setTarih(e.target.value)}
+                min={todayStr}
+                className="w-full p-3 border border-slate-200 rounded-xl bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
+                Fiyat (₺)
+              </label>
+              <input
+                type="number"
+                value={fiyat}
+                onChange={(e) => setFiyat(e.target.value)}
+                className="w-full p-3 border border-slate-200 rounded-xl bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
+                Not
+              </label>
+              <textarea
+                value={not}
+                onChange={(e) => setNot(e.target.value)}
+                className="w-full p-3 border border-slate-200 rounded-xl bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500"
+                rows={4}
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="w-full bg-[#12345A] text-white font-semibold px-5 py-3 rounded-xl hover:bg-[#1b4778] transition"
+            >
+              Teklifi Güncelle
+            </button>
+          </form>
+        ) : (
+          <div className="bg-blue-50 border border-blue-100 rounded-2xl p-4 text-sm text-[#12345A]">
+            Bu teklif size ait değil. Sadece görüntüleyebilirsiniz.
+          </div>
         )}
       </div>
-
-      {yetkili ? (
-        <form
-          onSubmit={handleUpdate}
-          className="space-y-4 bg-white p-4 border rounded shadow-sm"
-        >
-          <div>
-            <label className="block text-sm font-medium mb-1">
-              Tarih
-            </label>
-            <input
-              type="date"
-              value={tarih}
-              onChange={(e) => setTarih(e.target.value)}
-              min={todayStr}
-              className="w-full p-2 border rounded"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium mb-1">
-              Fiyat (₺)
-            </label>
-            <input
-              type="number"
-              value={fiyat}
-              onChange={(e) => setFiyat(e.target.value)}
-              className="w-full p-2 border rounded"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium mb-1">
-              Not
-            </label>
-            <textarea
-              value={not}
-              onChange={(e) => setNot(e.target.value)}
-              className="w-full p-2 border rounded"
-              rows={4}
-            />
-          </div>
-
-          <button
-            type="submit"
-            className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
-          >
-            Teklifi Güncelle
-          </button>
-        </form>
-      ) : (
-        <p className="text-red-600 text-sm">
-          Bu teklif size ait değil. Sadece görüntüleyebilirsiniz.
-        </p>
-      )}
     </div>
   );
 }
