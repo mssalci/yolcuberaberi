@@ -92,66 +92,166 @@ export default function ChatPage() {
   };
 
   if (authLoading) {
-    return <div className="max-w-2xl mx-auto py-6 px-4">Loading...</div>;
+    return (
+      <div className="min-h-[60vh] bg-slate-50 px-4 py-10">
+        <div className="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white p-6 text-center text-slate-500 shadow-sm">
+          Loading...
+        </div>
+      </div>
+    );
   }
 
   if (!user) {
     return (
-      <div className="max-w-2xl mx-auto py-6 px-4">
-        You must sign in to use chat.
+      <div className="min-h-[60vh] bg-slate-50 px-4 py-10">
+        <div className="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-blue-50 text-[#12345A]">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              className="h-6 w-6"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={1.8}
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M8 10h8M8 14h5m-8 6 3.5-3H17a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v10a3 3 0 0 0 1 3Z"
+              />
+            </svg>
+          </div>
+          <h1 className="text-lg font-semibold text-[#12345A]">
+            Chat
+          </h1>
+          <p className="mt-2 text-sm text-slate-600">
+            You must sign in to use chat.
+          </p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="max-w-2xl mx-auto py-6 px-4">
-      <h1 className="text-xl font-semibold mb-4">
-        Chat ({messages.length})
-      </h1>
+    <div className="min-h-[calc(100vh-80px)] bg-slate-50 px-4 py-6">
+      <div className="mx-auto max-w-2xl">
+        <div className="mb-5">
+          <h1 className="text-2xl font-bold text-[#12345A]">
+            Chat
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Continue your conversation here.
+          </p>
+        </div>
 
-      <div className="h-96 overflow-y-auto border rounded p-4 bg-gray-50 mb-4">
-        {messages.length === 0 ? (
-          <p className="text-gray-500">No messages yet.</p>
-        ) : (
-          messages.map((m) => (
-            <div
-              key={m.id}
-              className={`mb-3 p-2 rounded ${
-                m.gonderenId === user.uid
-                  ? "bg-blue-100 text-right ml-auto max-w-xs"
-                  : "bg-gray-200 text-left mr-auto max-w-xs"
-              }`}
-            >
-              <p className="text-sm">{m.mesaj}</p>
-              <p className="text-xs text-gray-500 mt-1">
-                {m.zaman?.toDate?.().toLocaleString?.() || "-"}
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="flex items-center justify-between border-b border-slate-100 bg-white px-5 py-4">
+            <div>
+              <h2 className="font-semibold text-[#12345A]">
+                Conversation
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Messages update in real time.
               </p>
             </div>
-          ))
-        )}
+
+            <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-[#12345A]">
+              {messages.length} messages
+            </span>
+          </div>
+
+          <div className="h-96 overflow-y-auto bg-slate-50 p-4 sm:p-5">
+            {messages.length === 0 ? (
+              <div className="flex h-full flex-col items-center justify-center text-center">
+                <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-blue-50 text-[#12345A]">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="h-7 w-7"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth={1.7}
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M8 10h8M8 14h5m-8 6 3.5-3H17a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v10a3 3 0 0 0 1 3Z"
+                    />
+                  </svg>
+                </div>
+                <p className="font-medium text-slate-700">
+                  No messages yet.
+                </p>
+                <p className="mt-1 text-sm text-slate-500">
+                  Write the first message to start the conversation.
+                </p>
+              </div>
+            ) : (
+              messages.map((m) => {
+                const ownMessage = m.gonderenId === user.uid;
+
+                return (
+                  <div
+                    key={m.id}
+                    className={`mb-4 flex ${
+                      ownMessage ? "justify-end" : "justify-start"
+                    }`}
+                  >
+                    <div
+                      className={`max-w-[85%] rounded-2xl px-4 py-3 shadow-sm sm:max-w-[75%] ${
+                        ownMessage
+                          ? "rounded-br-md bg-[#12345A] text-white"
+                          : "rounded-bl-md border border-slate-200 bg-white text-slate-800"
+                      }`}
+                    >
+                      <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">
+                        {m.mesaj}
+                      </p>
+
+                      <p
+                        className={`mt-2 text-right text-[11px] ${
+                          ownMessage
+                            ? "text-blue-100"
+                            : "text-slate-400"
+                        }`}
+                      >
+                        {m.zaman?.toDate?.().toLocaleString?.("en-GB") || "-"}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {error && (
+            <div className="mx-4 mt-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              {error}
+            </div>
+          )}
+
+          <form
+            onSubmit={handleSend}
+            className="flex gap-2 border-t border-slate-100 bg-white p-4"
+          >
+            <input
+              type="text"
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder="Write a message..."
+              className="min-w-0 flex-grow rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#12345A] focus:bg-white focus:ring-2 focus:ring-blue-100"
+            />
+
+            <button
+              type="submit"
+              disabled={!message.trim() || sending}
+              className="shrink-0 rounded-xl bg-[#12345A] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#1b4777] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {sending ? "Sending..." : "Send"}
+            </button>
+          </form>
+        </div>
       </div>
-
-      {error && (
-        <p className="text-red-600 text-sm mb-3">{error}</p>
-      )}
-
-      <form onSubmit={handleSend} className="flex gap-2">
-        <input
-          type="text"
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-          placeholder="Write a message..."
-          className="flex-grow border rounded px-3 py-2"
-        />
-
-        <button
-          type="submit"
-          disabled={!message.trim() || sending}
-          className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 disabled:opacity-50"
-        >
-          {sending ? "Sending..." : "Send"}
-        </button>
-      </form>
     </div>
   );
 }
