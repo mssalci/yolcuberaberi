@@ -1,3 +1,4 @@
+
 import { useRouter } from "next/router";
 import Head from "next/head";
 import { useEffect, useState } from "react";
@@ -30,23 +31,42 @@ export default function KayitDetay() {
   });
 
   const handleTeklifChange = (e) => {
-    setTeklifData({ ...teklifData, [e.target.name]: e.target.value });
+    setTeklifData({
+      ...teklifData,
+      [e.target.name]: e.target.value,
+    });
   };
 
   const fetchTeklifler = async () => {
     const alan = tur === "yolculuk" ? "yolculukId" : "talepId";
-    const q = query(collection(db, "teklifler"), where(alan, "==", id));
+
+    const q = query(
+      collection(db, "teklifler"),
+      where(alan, "==", id)
+    );
+
     const querySnapshot = await getDocs(q);
-    const list = querySnapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+
+    const list = querySnapshot.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+    }));
+
     setTeklifler(list);
   };
 
   const handleTeklifSubmit = async (e) => {
     e.preventDefault();
+
     const user = auth.currentUser;
-    if (!user) return alert("Lütfen giriş yapın.");
-    if (kayit.kullaniciId === user.uid)
+
+    if (!user) {
+      return alert("Lütfen giriş yapın.");
+    }
+
+    if (kayit.kullaniciId === user.uid) {
       return alert("Kendi oluşturduğunuz kayda teklif veremezsiniz.");
+    }
 
     try {
       const teklif = {
@@ -55,11 +75,19 @@ export default function KayitDetay() {
         olusturmaZamani: serverTimestamp(),
         kabulEdildi: false,
       };
+
       teklif[tur === "yolculuk" ? "yolculukId" : "talepId"] = id;
 
       await addDoc(collection(db, "teklifler"), teklif);
+
       alert("Teklif başarıyla gönderildi!");
-      setTeklifData({ fiyat: "", not: "", tarih: "" });
+
+      setTeklifData({
+        fiyat: "",
+        not: "",
+        tarih: "",
+      });
+
       fetchTeklifler();
     } catch (err) {
       alert("Teklif gönderilemedi: " + err.message);
@@ -90,172 +118,277 @@ export default function KayitDetay() {
   };
 
   const handleTalepSil = async () => {
-  const onay = confirm("Bu talebi silmek istediğinize emin misiniz?");
-  if (!onay) return;
+    const onay = confirm(
+      "Bu talebi silmek istediğinize emin misiniz?"
+    );
 
-  try {
-    const talepRef = doc(db, "talepler", id);
+    if (!onay) return;
 
-    // 1. Bu talebe ait tüm teklifleri bul
-    const teklifQuery = query(collection(db, "teklifler"), where("talepId", "==", id));
-    const teklifSnapshot = await getDocs(teklifQuery);
+    try {
+      const talepRef = doc(db, "talepler", id);
 
-    // 2. Her teklifin mesajlarını sil ve teklifi sil
-    for (const teklifDoc of teklifSnapshot.docs) {
-      const teklifId = teklifDoc.id;
+      const teklifQuery = query(
+        collection(db, "teklifler"),
+        where("talepId", "==", id)
+      );
 
-      // a. Bu teklife ait mesajları sil
-      const mesajQuery = query(collection(db, "mesajlar"), where("teklifId", "==", teklifId));
-      const mesajSnapshot = await getDocs(mesajQuery);
-      for (const mesajDoc of mesajSnapshot.docs) {
-        await deleteDoc(doc(db, "mesajlar", mesajDoc.id));
+      const teklifSnapshot = await getDocs(teklifQuery);
+
+      for (const teklifDoc of teklifSnapshot.docs) {
+        const teklifId = teklifDoc.id;
+
+        const mesajQuery = query(
+          collection(db, "mesajlar"),
+          where("teklifId", "==", teklifId)
+        );
+
+        const mesajSnapshot = await getDocs(mesajQuery);
+
+        for (const mesajDoc of mesajSnapshot.docs) {
+          await deleteDoc(doc(db, "mesajlar", mesajDoc.id));
+        }
+
+        await deleteDoc(doc(db, "teklifler", teklifId));
       }
 
-      // b. Teklifi sil
-      await deleteDoc(doc(db, "teklifler", teklifId));
+      await deleteDoc(talepRef);
+
+      alert("Talep ve ilişkili teklifler ile mesajlar silindi.");
+      router.push("/profil");
+    } catch (err) {
+      alert("Silme işlemi başarısız: " + err.message);
     }
-
-    // 3. Talebi sil
-    await deleteDoc(talepRef);
-
-    alert("Talep ve ilişkili teklifler ile mesajlar silindi.");
-    router.push("/profil"); // ya da uygun yönlendirme
-  } catch (err) {
-    alert("Silme işlemi başarısız: " + err.message);
-  }
-};
+  };
 
   useEffect(() => {
     const fetchKayit = async () => {
       if (!id || !tur) return;
 
-      const ref = doc(db, tur === "yolculuk" ? "yolculuklar" : "talepler", id);
+      const ref = doc(
+        db,
+        tur === "yolculuk" ? "yolculuklar" : "talepler",
+        id
+      );
+
       const snap = await getDoc(ref);
+
       if (snap.exists()) {
-        setKayit({ id: snap.id, ...snap.data() });
+        setKayit({
+          id: snap.id,
+          ...snap.data(),
+        });
+
         await fetchTeklifler();
       } else {
         alert("Kayıt bulunamadı.");
       }
+
       setLoading(false);
     };
 
     fetchKayit();
   }, [id, tur]);
 
-  if (loading) return <p className="text-center mt-10">Yükleniyor...</p>;
-  if (!kayit) return <p className="text-center mt-10 text-red-600">Kayıt bulunamadı.</p>;
+  if (loading) {
+    return (
+      <main className="min-h-screen bg-slate-50 px-4 py-8">
+        <div className="max-w-3xl mx-auto bg-white rounded-2xl p-6 shadow-sm text-center text-slate-600">
+          Yükleniyor...
+        </div>
+      </main>
+    );
+  }
+
+  if (!kayit) {
+    return (
+      <main className="min-h-screen bg-slate-50 px-4 py-8">
+        <div className="max-w-3xl mx-auto bg-white rounded-2xl p-6 shadow-sm text-center text-red-600">
+          Kayıt bulunamadı.
+        </div>
+      </main>
+    );
+  }
+
+  const bilgiSatiri = (baslik, deger) => (
+    <div className="py-2 border-b border-slate-100 last:border-0">
+      <p className="text-xs font-medium text-slate-500 mb-1">
+        {baslik}
+      </p>
+      <p className="text-sm font-medium text-slate-800 whitespace-pre-wrap break-words">
+        {deger}
+      </p>
+    </div>
+  );
 
   return (
     <>
       <Head>
-        <title>{kayit.baslik || "Yolculuk"} | Yolcu Beraberi</title>
+        <title>
+          {kayit.baslik || "Yolculuk"} | ALONGET
+        </title>
       </Head>
 
-      <main className="bg-white text-gray-800 min-h-screen px-4 py-20 max-w-3xl mx-auto">
-        <h1 className="text-3xl font-bold mb-6">
-          {kayit.baslik || "Yolculuk Detayı"}
-        </h1>
-
-        {/* Kaydı Sil butonu */}
-{auth.currentUser?.uid === kayit.kullaniciId && (
-  <button
-    onClick={handleTalepSil}
-    className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 mb-6"
-  >
-    Kaydı Sil
-  </button>
-)}
-
-        {tur === "yolculuk" ? (
-          <>
-            <p className="mb-2 text-gray-700">Kalkış: {kayit.kalkis}</p>
-            <p className="mb-2 text-gray-700">Varış: {kayit.varis}</p>
-            <p className="mb-2 text-gray-700">Tarih: {kayit.tarih}</p>
-            <p className="mb-2 text-gray-700">Not: {kayit.not || "-"}</p>
-          </>
-        ) : (
-          <>
-            <p className="mb-2 text-gray-700">{kayit.aciklama}</p>
-            <p className="mb-2 text-sm text-gray-600">Ülke: {kayit.ulke}</p>
-            <p className="mb-2 text-sm text-gray-600">
-              Tarih:{" "}
-              {kayit.tarih?.toDate?.()
-                ? format(kayit.tarih.toDate(), "dd.MM.yyyy HH:mm")
-                : "Bilinmiyor"}
+      <main className="min-h-screen bg-slate-50 px-4 py-6">
+        <div className="max-w-3xl mx-auto">
+          <div className="bg-[#12345A] text-white rounded-2xl p-6 mb-6 shadow-sm">
+            <h1 className="text-2xl font-bold">
+              {kayit.baslik || "Yolculuk Detayı"}
+            </h1>
+            <p className="text-blue-100 text-sm mt-2">
+              Kayıt detaylarını ve teklifleri görüntüleyin.
             </p>
-          </>
-        )}
+          </div>
 
-        {/* Teklif Verme Formu */}
-        <form onSubmit={handleTeklifSubmit} className="bg-gray-100 p-4 rounded mt-6">
-          <h2 className="text-lg font-semibold mb-2">Teklif Ver</h2>
-          <input
-            type="text"
-            name="fiyat"
-            value={teklifData.fiyat}
-            onChange={handleTeklifChange}
-            placeholder="Fiyat"
-            className="w-full p-2 mb-2 border rounded"
-            required
-          />
-          <input
-            type="text"
-            name="not"
-            value={teklifData.not}
-            onChange={handleTeklifChange}
-            placeholder="Not"
-            className="w-full p-2 mb-2 border rounded"
-          />
-          <input
-            type="date"
-            name="tarih"
-            value={teklifData.tarih}
-            onChange={handleTeklifChange}
-            className="w-full p-2 mb-2 border rounded"
-            required
-          />
-          <button
-            type="submit"
-            className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
-          >
-            Teklif Gönder
-          </button>
-        </form>
+          <div className="bg-white rounded-2xl p-5 sm:p-6 shadow-sm mb-6">
+            <div className="flex items-center justify-between gap-3 mb-4">
+              <h2 className="text-lg font-bold text-[#12345A]">
+                {tur === "yolculuk"
+                  ? "Yolculuk Detayları"
+                  : "Talep Detayları"}
+              </h2>
 
-        {/* Teklifler Listesi */}
-        <div className="mt-8">
-          <h2 className="text-xl font-semibold mb-4">Gelen Teklifler</h2>
-          {teklifler.length === 0 && <p>Henüz teklif yok.</p>}
-          {teklifler.map((teklif) => (
-            <div
-              key={teklif.id}
-              className="border p-4 mb-4 rounded bg-gray-50"
-            >
-              <p>
-                <strong>Fiyat:</strong> {teklif.fiyat}
-              </p>
-              <p>
-                <strong>Not:</strong> {teklif.not}
-              </p>
-              <p>
-                <strong>Teslim Tarihi:</strong> {teklif.tarih}
-              </p>
-
-              {!teklif.kabulEdildi ? (
+              {auth.currentUser?.uid === kayit.kullaniciId && (
                 <button
-                  onClick={() => handleTeklifKabul(teklif)}
-                  className="mt-2 bg-green-600 text-white px-4 py-1 rounded"
+                  onClick={handleTalepSil}
+                  className="shrink-0 border border-red-200 text-red-600 bg-white px-3 py-2 rounded-xl text-sm font-semibold hover:bg-red-50 transition"
                 >
-                  Kabul Et
+                  Kaydı Sil
                 </button>
-              ) : (
-                <p className="text-green-700 mt-2 font-semibold">
-                  Bu teklif kabul edildi.
-                </p>
               )}
             </div>
-          ))}
+
+            {tur === "yolculuk" ? (
+              <>
+                {bilgiSatiri("Kalkış", kayit.kalkis || "-")}
+                {bilgiSatiri("Varış", kayit.varis || "-")}
+                {bilgiSatiri("Tarih", kayit.tarih || "-")}
+                {bilgiSatiri("Not", kayit.not || "-")}
+              </>
+            ) : (
+              <>
+                {bilgiSatiri("Açıklama", kayit.aciklama || "-")}
+                {bilgiSatiri("Ülke", kayit.ulke || "-")}
+                {bilgiSatiri(
+                  "Tarih",
+                  kayit.tarih?.toDate?.()
+                    ? format(kayit.tarih.toDate(), "dd.MM.yyyy HH:mm")
+                    : "Bilinmiyor"
+                )}
+              </>
+            )}
+          </div>
+
+          <form
+            onSubmit={handleTeklifSubmit}
+            className="bg-white rounded-2xl p-5 sm:p-6 shadow-sm mb-8 space-y-4"
+          >
+            <div>
+              <h2 className="text-lg font-bold text-[#12345A]">
+                Teklif Ver
+              </h2>
+              <p className="text-sm text-slate-500 mt-1">
+                Teklif bilgilerinizi aşağıdan iletebilirsiniz.
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
+                Fiyat
+              </label>
+              <input
+                type="text"
+                name="fiyat"
+                value={teklifData.fiyat}
+                onChange={handleTeklifChange}
+                placeholder="Fiyat"
+                className="w-full p-3 border border-slate-200 rounded-xl bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
+                Not
+              </label>
+              <input
+                type="text"
+                name="not"
+                value={teklifData.not}
+                onChange={handleTeklifChange}
+                placeholder="Not"
+                className="w-full p-3 border border-slate-200 rounded-xl bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">
+                Teslim Tarihi
+              </label>
+              <input
+                type="date"
+                name="tarih"
+                value={teklifData.tarih}
+                onChange={handleTeklifChange}
+                className="w-full p-3 border border-slate-200 rounded-xl bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500"
+                required
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="w-full bg-[#12345A] text-white font-semibold px-5 py-3 rounded-xl hover:bg-[#1b4778] transition"
+            >
+              Teklif Gönder
+            </button>
+          </form>
+
+          <section>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-bold text-[#12345A]">
+                Gelen Teklifler
+              </h2>
+              <span className="text-sm text-slate-500">
+                {teklifler.length} teklif
+              </span>
+            </div>
+
+            {teklifler.length === 0 && (
+              <div className="bg-white rounded-2xl p-6 shadow-sm text-center text-slate-500">
+                Henüz teklif yok.
+              </div>
+            )}
+
+            <div className="space-y-4">
+              {teklifler.map((teklif) => (
+                <div
+                  key={teklif.id}
+                  className="bg-white border border-slate-100 p-5 rounded-2xl shadow-sm"
+                >
+                  <div className="bg-blue-50 rounded-xl p-4 space-y-3">
+                    {bilgiSatiri("Fiyat", teklif.fiyat || "-")}
+                    {bilgiSatiri("Not", teklif.not || "-")}
+                    {bilgiSatiri(
+                      "Teslim Tarihi",
+                      teklif.tarih || "-"
+                    )}
+                  </div>
+
+                  {!teklif.kabulEdildi ? (
+                    <button
+                      onClick={() => handleTeklifKabul(teklif)}
+                      className="mt-4 w-full bg-[#12345A] text-white px-4 py-3 rounded-xl font-semibold hover:bg-[#1b4778] transition"
+                    >
+                      Kabul Et
+                    </button>
+                  ) : (
+                    <div className="mt-4 bg-blue-50 border border-blue-100 rounded-xl p-3 text-sm font-semibold text-[#12345A]">
+                      Bu teklif kabul edildi.
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
         </div>
       </main>
     </>
