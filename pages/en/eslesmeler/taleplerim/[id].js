@@ -136,7 +136,6 @@ export default function RecordDetail() {
 
       const recordRef = doc(db, collectionName, id);
 
-      // Find all offers related to this listing
       const offerQuery = query(
         collection(db, "teklifler"),
         where(field, "==", id)
@@ -144,7 +143,6 @@ export default function RecordDetail() {
 
       const offerSnapshot = await getDocs(offerQuery);
 
-      // Delete related messages and offers
       for (const offerDoc of offerSnapshot.docs) {
         const offerId = offerDoc.id;
 
@@ -162,7 +160,6 @@ export default function RecordDetail() {
         await deleteDoc(offerDoc.ref);
       }
 
-      // Delete the listing
       await deleteDoc(recordRef);
 
       alert("The listing, related offers, and messages have been deleted.");
@@ -205,164 +202,206 @@ export default function RecordDetail() {
   }, [router.isReady, id, tur]);
 
   if (loading) {
-    return <p className="text-center mt-10">Loading...</p>;
+    return (
+      <main className="min-h-screen bg-slate-50 px-4 py-8">
+        <div className="max-w-3xl mx-auto bg-white rounded-2xl p-6 shadow-sm text-center text-slate-600">
+          Loading...
+        </div>
+      </main>
+    );
   }
 
   if (!record) {
     return (
-      <p className="text-center mt-10 text-red-600">
-        Listing not found.
-      </p>
+      <main className="min-h-screen bg-slate-50 px-4 py-8">
+        <div className="max-w-3xl mx-auto bg-white rounded-2xl p-6 shadow-sm text-center text-red-600">
+          Listing not found.
+        </div>
+      </main>
     );
   }
+
+  const isOwner = auth.currentUser?.uid === record.kullaniciId;
+
+  const infoRow = (label, value) => (
+    <div className="py-2 border-b border-slate-100 last:border-0">
+      <p className="text-xs font-medium text-slate-500 mb-1">
+        {label}
+      </p>
+      <p className="text-sm font-medium text-slate-800 whitespace-pre-wrap break-words">
+        {value}
+      </p>
+    </div>
+  );
 
   return (
     <>
       <Head>
         <title>
-          {record.baslik || "Trip"} | Yolcu Beraberi
+          {record.baslik || "Trip"} | ALONGET
         </title>
       </Head>
 
-      <main className="bg-white text-gray-800 min-h-screen px-4 py-20 max-w-3xl mx-auto">
-        <h1 className="text-3xl font-bold mb-6">
-          {record.baslik || "Trip Details"}
-        </h1>
-
-        {auth.currentUser?.uid === record.kullaniciId && (
-          <button
-            onClick={handleDeleteRecord}
-            className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 mb-6"
-          >
-            Delete Listing
-          </button>
-        )}
-
-        {tur === "yolculuk" ? (
-          <>
-            <p className="mb-2 text-gray-700">
-              Departure: {record.kalkis}
+      <main className="min-h-screen bg-slate-50 px-4 py-6">
+        <div className="max-w-3xl mx-auto">
+          <div className="bg-[#12345A] text-white rounded-2xl p-6 mb-6 shadow-sm">
+            <h1 className="text-2xl font-bold">
+              {record.baslik || "Trip Details"}
+            </h1>
+            <p className="text-blue-100 text-sm mt-2">
+              View listing details and manage offers.
             </p>
+          </div>
 
-            <p className="mb-2 text-gray-700">
-              Destination: {record.varis}
-            </p>
+          <div className="bg-white rounded-2xl p-5 sm:p-6 shadow-sm mb-6">
+            <div className="flex items-center justify-between gap-3 mb-4">
+              <h2 className="text-lg font-bold text-[#12345A]">
+                {tur === "yolculuk" ? "Trip Details" : "Request Details"}
+              </h2>
 
-            <p className="mb-2 text-gray-700">
-              Date: {record.tarih}
-            </p>
-
-            <p className="mb-2 text-gray-700">
-              Note: {record.not || "-"}
-            </p>
-          </>
-        ) : (
-          <>
-            <p className="mb-2 text-gray-700">
-              {record.aciklama}
-            </p>
-
-            <p className="mb-2 text-sm text-gray-600">
-              Country: {record.ulke}
-            </p>
-
-            <p className="mb-2 text-sm text-gray-600">
-              Date:{" "}
-              {record.tarih?.toDate?.()
-                ? format(record.tarih.toDate(), "dd.MM.yyyy HH:mm")
-                : "Unknown"}
-            </p>
-          </>
-        )}
-
-        {auth.currentUser?.uid !== record.kullaniciId && (
-          <form
-            onSubmit={handleOfferSubmit}
-            className="bg-gray-100 p-4 rounded mt-6"
-          >
-            <h2 className="text-lg font-semibold mb-2">
-              Submit an Offer
-            </h2>
-
-            <input
-              type="text"
-              name="fiyat"
-              value={offerData.fiyat}
-              onChange={handleOfferChange}
-              placeholder="Price"
-              className="w-full p-2 mb-2 border rounded"
-              required
-            />
-
-            <input
-              type="text"
-              name="not"
-              value={offerData.not}
-              onChange={handleOfferChange}
-              placeholder="Note"
-              className="w-full p-2 mb-2 border rounded"
-            />
-
-            <input
-              type="date"
-              name="tarih"
-              value={offerData.tarih}
-              onChange={handleOfferChange}
-              className="w-full p-2 mb-2 border rounded"
-              required
-            />
-
-            <button
-              type="submit"
-              className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
-            >
-              Send Offer
-            </button>
-          </form>
-        )}
-
-        <div className="mt-8">
-          <h2 className="text-xl font-semibold mb-4">
-            Received Offers
-          </h2>
-
-          {offers.length === 0 && (
-            <p>No offers yet.</p>
-          )}
-
-          {offers.map((offer) => (
-            <div
-              key={offer.id}
-              className="border p-4 mb-4 rounded bg-gray-50"
-            >
-              <p>
-                <strong>Price:</strong> {offer.fiyat}
-              </p>
-
-              <p>
-                <strong>Note:</strong> {offer.not}
-              </p>
-
-              <p>
-                <strong>Delivery Date:</strong> {offer.tarih}
-              </p>
-
-              {!offer.kabulEdildi ? (
-                auth.currentUser?.uid === record.kullaniciId && (
-                  <button
-                    onClick={() => handleAcceptOffer(offer)}
-                    className="mt-2 bg-green-600 text-white px-4 py-1 rounded"
-                  >
-                    Accept
-                  </button>
-                )
-              ) : (
-                <p className="text-green-700 mt-2 font-semibold">
-                  This offer has been accepted.
-                </p>
+              {isOwner && (
+                <button
+                  onClick={handleDeleteRecord}
+                  className="shrink-0 border border-red-200 text-red-600 bg-white px-3 py-2 rounded-xl text-sm font-semibold hover:bg-red-50 transition"
+                >
+                  Delete Listing
+                </button>
               )}
             </div>
-          ))}
+
+            {tur === "yolculuk" ? (
+              <>
+                {infoRow("Departure", record.kalkis || "-")}
+                {infoRow("Destination", record.varis || "-")}
+                {infoRow("Date", record.tarih || "-")}
+                {infoRow("Note", record.not || "-")}
+              </>
+            ) : (
+              <>
+                {infoRow("Description", record.aciklama || "-")}
+                {infoRow("Country", record.ulke || "-")}
+                {infoRow(
+                  "Date",
+                  record.tarih?.toDate?.()
+                    ? format(record.tarih.toDate(), "dd.MM.yyyy HH:mm")
+                    : "Unknown"
+                )}
+              </>
+            )}
+          </div>
+
+          {!isOwner && (
+            <form
+              onSubmit={handleOfferSubmit}
+              className="bg-white rounded-2xl p-5 sm:p-6 shadow-sm mb-8 space-y-4"
+            >
+              <div>
+                <h2 className="text-lg font-bold text-[#12345A]">
+                  Submit an Offer
+                </h2>
+                <p className="text-sm text-slate-500 mt-1">
+                  Enter your offer details below.
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-2">
+                  Price
+                </label>
+                <input
+                  type="text"
+                  name="fiyat"
+                  value={offerData.fiyat}
+                  onChange={handleOfferChange}
+                  placeholder="Price"
+                  className="w-full p-3 border border-slate-200 rounded-xl bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-2">
+                  Note
+                </label>
+                <input
+                  type="text"
+                  name="not"
+                  value={offerData.not}
+                  onChange={handleOfferChange}
+                  placeholder="Note"
+                  className="w-full p-3 border border-slate-200 rounded-xl bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-2">
+                  Delivery Date
+                </label>
+                <input
+                  type="date"
+                  name="tarih"
+                  value={offerData.tarih}
+                  onChange={handleOfferChange}
+                  className="w-full p-3 border border-slate-200 rounded-xl bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500"
+                  required
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="w-full bg-[#12345A] text-white font-semibold px-5 py-3 rounded-xl hover:bg-[#1b4778] transition"
+              >
+                Send Offer
+              </button>
+            </form>
+          )}
+
+          <section>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-bold text-[#12345A]">
+                Received Offers
+              </h2>
+              <span className="text-sm text-slate-500">
+                {offers.length} offers
+              </span>
+            </div>
+
+            {offers.length === 0 && (
+              <div className="bg-white rounded-2xl p-6 shadow-sm text-center text-slate-500">
+                No offers yet.
+              </div>
+            )}
+
+            <div className="space-y-4">
+              {offers.map((offer) => (
+                <div
+                  key={offer.id}
+                  className="bg-white border border-slate-100 p-5 rounded-2xl shadow-sm"
+                >
+                  <div className="bg-blue-50 rounded-xl p-4 space-y-3">
+                    {infoRow("Price", offer.fiyat || "-")}
+                    {infoRow("Note", offer.not || "-")}
+                    {infoRow("Delivery Date", offer.tarih || "-")}
+                  </div>
+
+                  {!offer.kabulEdildi ? (
+                    isOwner && (
+                      <button
+                        onClick={() => handleAcceptOffer(offer)}
+                        className="mt-4 w-full bg-[#12345A] text-white px-4 py-3 rounded-xl font-semibold hover:bg-[#1b4778] transition"
+                      >
+                        Accept Offer
+                      </button>
+                    )
+                  ) : (
+                    <div className="mt-4 bg-blue-50 border border-blue-100 rounded-xl p-3 text-sm font-semibold text-[#12345A]">
+                      This offer has been accepted.
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
         </div>
       </main>
     </>
