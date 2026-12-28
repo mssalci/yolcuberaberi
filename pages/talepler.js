@@ -1,3 +1,4 @@
+
 import Head from "next/head";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -23,11 +24,20 @@ export default function TaleplerYolculuklar() {
   const [filtreli, setFiltreli] = useState(false);
   const { user, loading } = useAuth();
 
-  // === TALEPLER ===
+  // TALEPLER
   const fetchTalepler = async () => {
-    const q = query(collection(db, "talepler"), orderBy("tarih", "desc"), limit(9));
+    const q = query(
+      collection(db, "talepler"),
+      orderBy("tarih", "desc"),
+      limit(9)
+    );
+
     const snapshot = await getDocs(q);
-    const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    const data = snapshot.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+    }));
+
     setTalepler(data);
     setLastDoc(snapshot.docs[snapshot.docs.length - 1]);
     setHasMore(snapshot.docs.length === 9);
@@ -36,29 +46,42 @@ export default function TaleplerYolculuklar() {
 
   const loadMore = async () => {
     if (!lastDoc) return;
+
     const q = query(
       collection(db, "talepler"),
       orderBy("tarih", "desc"),
       startAfter(lastDoc),
       limit(9)
     );
+
     const snapshot = await getDocs(q);
-    const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-    setTalepler(prev => [...prev, ...data]);
+    const data = snapshot.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+    }));
+
+    setTalepler((prev) => [...prev, ...data]);
     setLastDoc(snapshot.docs[snapshot.docs.length - 1]);
+
     if (snapshot.docs.length < 9) setHasMore(false);
   };
 
   const handleFiltreleTalepler = async (e) => {
     e.preventDefault();
+
     const kelime = arama.trim().toLowerCase();
+
     if (!kelime) return fetchTalepler();
 
     const snapshot = await getDocs(collection(db, "talepler"));
+
     const data = snapshot.docs
-      .map(doc => ({ id: doc.id, ...doc.data() }))
+      .map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+      }))
       .filter(
-        talep =>
+        (talep) =>
           talep.ulke?.toLowerCase().includes(kelime) ||
           talep.sehir?.toLowerCase().includes(kelime)
       );
@@ -68,24 +91,40 @@ export default function TaleplerYolculuklar() {
     setFiltreli(true);
   };
 
-  // === YOLCULUKLAR ===
+  // YOLCULUKLAR
   const fetchYolculuklar = async () => {
-    const snapshot = await getDocs(query(collection(db, "yolculuklar"), orderBy("tarih", "desc")));
-    const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    const snapshot = await getDocs(
+      query(
+        collection(db, "yolculuklar"),
+        orderBy("tarih", "desc")
+      )
+    );
+
+    const data = snapshot.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+    }));
+
     setYolculuklar(data);
     setFiltreli(false);
   };
 
   const handleFiltreleYolculuklar = async (e) => {
     e.preventDefault();
+
     const kelime = arama.trim().toLowerCase();
+
     if (!kelime) return fetchYolculuklar();
 
     const snapshot = await getDocs(collection(db, "yolculuklar"));
+
     const data = snapshot.docs
-      .map(doc => ({ id: doc.id, ...doc.data() }))
+      .map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+      }))
       .filter(
-        y =>
+        (y) =>
           y.kalkis?.toLowerCase().includes(kelime) ||
           y.varis?.toLowerCase().includes(kelime)
       );
@@ -101,6 +140,7 @@ export default function TaleplerYolculuklar() {
 
   const handleFiltreTemizle = () => {
     setArama("");
+
     if (aktifSekme === "talepler") fetchTalepler();
     else fetchYolculuklar();
   };
@@ -108,26 +148,45 @@ export default function TaleplerYolculuklar() {
   return (
     <>
       <Head>
-        <title>Talepler & Yolculuklar | Yolcu Beraberi</title>
+        <title>Talepler & Yolculuklar | ALONGET</title>
+        <meta
+          name="description"
+          content="ALONGET üzerindeki talepleri ve yolculukları görüntüleyin."
+        />
       </Head>
 
-      <main className="bg-white text-gray-800 min-h-screen">
-        <section className="py-12 px-4 sm:px-6 max-w-6xl mx-auto">
-          <h1 className="text-3xl font-bold mb-6 text-center">Talepler ve Yolculuklar</h1>
+      <main className="min-h-screen bg-slate-50 px-4 py-8">
+        <section className="max-w-6xl mx-auto">
 
-          <div className="flex justify-center gap-4 mb-8">
+          {/* Başlık */}
+          <div className="bg-[#12345A] text-white rounded-2xl p-6 sm:p-8 mb-6 shadow-sm">
+            <h1 className="text-2xl sm:text-3xl font-bold">
+              Talepler ve Yolculuklar
+            </h1>
+            <p className="text-blue-100 mt-2 text-sm sm:text-base">
+              Paylaşılan talepleri ve yolculukları inceleyin.
+            </p>
+          </div>
+
+          {/* Sekmeler */}
+          <div className="bg-white rounded-2xl p-2 shadow-sm mb-6 flex gap-2">
             <button
               onClick={() => setAktifSekme("talepler")}
-              className={`px-4 py-2 rounded-full ${
-                aktifSekme === "talepler" ? "bg-blue-600 text-white" : "bg-gray-200"
+              className={`flex-1 px-4 py-3 rounded-xl text-sm sm:text-base font-semibold transition ${
+                aktifSekme === "talepler"
+                  ? "bg-[#12345A] text-white shadow-sm"
+                  : "text-slate-600 hover:bg-slate-100"
               }`}
             >
               Tüm Talepler
             </button>
+
             <button
               onClick={() => setAktifSekme("yolculuklar")}
-              className={`px-4 py-2 rounded-full ${
-                aktifSekme === "yolculuklar" ? "bg-blue-600 text-white" : "bg-gray-200"
+              className={`flex-1 px-4 py-3 rounded-xl text-sm sm:text-base font-semibold transition ${
+                aktifSekme === "yolculuklar"
+                  ? "bg-[#12345A] text-white shadow-sm"
+                  : "text-slate-600 hover:bg-slate-100"
               }`}
             >
               Tüm Yolculuklar
@@ -135,86 +194,149 @@ export default function TaleplerYolculuklar() {
           </div>
 
           {!user && !loading && (
-            <GirisUyari mesaj="Talepleri ve yolculukları görebilmek için giriş yapmalısınız." />
+            <div className="bg-white rounded-2xl p-5 shadow-sm">
+              <GirisUyari mesaj="Talepleri ve yolculukları görebilmek için giriş yapmalısınız." />
+            </div>
           )}
 
           {user && (
             <>
-              {/* Arama kutusu */}
+              {/* Arama ve filtreleme */}
               <form
-                onSubmit={aktifSekme === "talepler" ? handleFiltreleTalepler : handleFiltreleYolculuklar}
-                className="flex flex-col sm:flex-row gap-2 sm:gap-4 mb-10 items-center justify-center"
+                onSubmit={
+                  aktifSekme === "talepler"
+                    ? handleFiltreleTalepler
+                    : handleFiltreleYolculuklar
+                }
+                className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm mb-6 flex flex-col sm:flex-row gap-3"
               >
                 <input
                   type="text"
-                  placeholder="Ülke/Şehir"
+                  placeholder={
+                    aktifSekme === "talepler"
+                      ? "Ülke / Şehir"
+                      : "Kalkış / Varış"
+                  }
                   value={arama}
                   onChange={(e) => setArama(e.target.value)}
-                  className="border px-4 py-2 rounded w-full sm:w-64"
+                  className="flex-1 min-w-0 border border-slate-200 px-4 py-3 rounded-xl bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-200 focus:border-blue-500"
                 />
+
                 <button
                   type="submit"
-                  className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700 w-full sm:w-auto"
+                  className="bg-[#12345A] text-white px-6 py-3 rounded-xl font-semibold hover:bg-[#1b4778] transition"
                 >
                   Filtrele
                 </button>
+
                 {filtreli && (
                   <button
                     type="button"
                     onClick={handleFiltreTemizle}
-                    className="bg-gray-300 text-gray-800 px-6 py-2 rounded hover:bg-gray-400 w-full sm:w-auto"
+                    className="bg-slate-100 text-slate-700 px-6 py-3 rounded-xl font-semibold hover:bg-slate-200 transition"
                   >
                     Temizle
                   </button>
                 )}
               </form>
 
+              {/* TALEP KARTLARI */}
               {aktifSekme === "talepler" ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+                <>
                   {talepler.length === 0 ? (
-                    <p className="col-span-full text-center text-gray-500">Talep bulunamadı.</p>
+                    <div className="bg-white rounded-2xl p-8 shadow-sm text-center text-slate-500">
+                      Talep bulunamadı.
+                    </div>
                   ) : (
-                    talepler.map((talep) => (
-                      <div key={talep.id} className="border p-6 rounded-lg shadow-sm hover:shadow-md transition">
-                        <h3 className="text-xl font-semibold mb-2 line-clamp-2">{talep.baslik}</h3>
-                        <p className="mb-2 line-clamp-3">{talep.aciklama}</p>
-                        <p className="text-sm text-gray-600 mb-1">Ülke/Şehir: {talep.ulke}</p>
-                        <Link href={`/talepler/${talep.id}`} className="text-blue-600 hover:underline">
-                          Detayları Gör
-                        </Link>
-                      </div>
-                    ))
-                  )}
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-                  {yolculuklar.length === 0 ? (
-                    <p className="col-span-full text-center text-gray-500">Yolculuk bulunamadı.</p>
-                  ) : (
-                    yolculuklar.map((y) => (
-                      <div key={y.id} className="border p-6 rounded-lg shadow-sm hover:shadow-md transition">
-                        <h3 className="text-lg font-semibold mb-2">Yolculuk</h3>
-                        <p className="text-sm mb-1">Kalkış: {y.kalkis}</p>
-                        <p className="text-sm mb-1">Varış: {y.varis}</p>
-                        <p className="text-sm mb-1">Tarih: {y.tarih}</p>
-                        <Link href={`/yolculuklar/${y.id}`} className="text-blue-600 hover:underline">
-                          Detayları Gör
-                        </Link>
-                      </div>
-                    ))
-                  )}
-                </div>
-              )}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
+                      {talepler.map((talep) => (
+                        <div
+                          key={talep.id}
+                          className="bg-white border border-slate-100 p-5 rounded-2xl shadow-sm hover:shadow-md transition flex flex-col"
+                        >
+                          <h3 className="text-lg font-bold text-[#12345A] mb-3 line-clamp-2">
+                            {talep.baslik}
+                          </h3>
 
-              {aktifSekme === "talepler" && hasMore && (
-                <div className="text-center mt-10">
-                  <button
-                    onClick={loadMore}
-                    className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700"
-                  >
-                    Daha Fazla Yükle
-                  </button>
-                </div>
+                          <p className="text-sm text-slate-600 mb-4 line-clamp-3 flex-1">
+                            {talep.aciklama}
+                          </p>
+
+                          <div className="bg-slate-50 rounded-xl p-3 mb-4">
+                            <p className="text-sm text-slate-600">
+                              <span className="font-semibold text-slate-700">
+                                Ülke / Şehir:
+                              </span>{" "}
+                              {talep.ulke}
+                            </p>
+                          </div>
+
+                          <Link
+                            href={`/talepler/${talep.id}`}
+                            className="block text-center bg-[#12345A] text-white px-4 py-3 rounded-xl font-semibold hover:bg-[#1b4778] transition"
+                          >
+                            Detayları Gör
+                          </Link>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {hasMore && (
+                    <div className="text-center mt-8">
+                      <button
+                        onClick={loadMore}
+                        className="bg-white border border-[#12345A] text-[#12345A] px-7 py-3 rounded-xl font-semibold hover:bg-blue-50 transition"
+                      >
+                        Daha Fazla Yükle
+                      </button>
+                    </div>
+                  )}
+                </>
+              ) : (
+                /* YOLCULUK KARTLARI */
+                <>
+                  {yolculuklar.length === 0 ? (
+                    <div className="bg-white rounded-2xl p-8 shadow-sm text-center text-slate-500">
+                      Yolculuk bulunamadı.
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
+                      {yolculuklar.map((y) => (
+                        <div
+                          key={y.id}
+                          className="bg-white border border-slate-100 p-5 rounded-2xl shadow-sm hover:shadow-md transition flex flex-col"
+                        >
+                          <h3 className="text-lg font-bold text-[#12345A] mb-4">
+                            Yolculuk
+                          </h3>
+
+                          <div className="bg-slate-50 rounded-xl p-4 space-y-3 mb-4 flex-1">
+                            <p className="text-sm text-slate-700">
+                              <span className="font-semibold">Kalkış:</span>{" "}
+                              {y.kalkis}
+                            </p>
+                            <p className="text-sm text-slate-700">
+                              <span className="font-semibold">Varış:</span>{" "}
+                              {y.varis}
+                            </p>
+                            <p className="text-sm text-slate-700">
+                              <span className="font-semibold">Tarih:</span>{" "}
+                              {y.tarih}
+                            </p>
+                          </div>
+
+                          <Link
+                            href={`/yolculuklar/${y.id}`}
+                            className="block text-center bg-[#12345A] text-white px-4 py-3 rounded-xl font-semibold hover:bg-[#1b4778] transition"
+                          >
+                            Detayları Gör
+                          </Link>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </>
               )}
             </>
           )}
@@ -222,4 +344,4 @@ export default function TaleplerYolculuklar() {
       </main>
     </>
   );
-            }
+}
