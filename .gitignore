@@ -1,3 +1,4 @@
+
 .DS_Store
 node_modules/
 build/
@@ -6,3 +7,7 @@ temp/
 gizli_anahtar.txt
 .vercel
 .next
+
+# Environment variables - gizli bilgiler
+.env.local
+.env*.local
