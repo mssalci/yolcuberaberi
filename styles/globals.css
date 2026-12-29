@@ -3,11 +3,15 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  color-scheme: light;
+}
+
 html,
 body,
 #__next {
   min-height: 100%;
-  background: #ffffff;
+  background-color: #ffffff !important;
 }
 
 body {
@@ -21,6 +25,7 @@ input,
 textarea,
 select {
   color: #1e293b;
+  color-scheme: light;
 }
 
 a {
