@@ -1,10 +1,8 @@
-// pages/kayit.js
 
 import Head from "next/head";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import {
-  getAuth,
   createUserWithEmailAndPassword,
   updateProfile,
   onAuthStateChanged,
@@ -22,38 +20,47 @@ export default function Kayit() {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
-      if (user) {
-        router.push("/");
+      if (user && user.emailVerified) {
+        router.replace("/");
       }
     });
+
     return () => unsubscribe();
-  }, []);
+  }, [router]);
 
-const handleRegister = async (e) => {
-  e.preventDefault();
-  try {
-    const userCredential = await createUserWithEmailAndPassword(auth, email, sifre);
-    const user = userCredential.user;
+  const handleRegister = async (e) => {
+    e.preventDefault();
+    setHata(null);
 
-    await updateProfile(user, { displayName: adSoyad });
+    try {
+      const userCredential = await createUserWithEmailAndPassword(
+        auth,
+        email,
+        sifre
+      );
 
-    // Firestore'a kullanıcı bilgilerini yaz
-    await setDoc(doc(db, "kullanicilar", user.uid), {
-      uid: user.uid,
-      email: user.email,
-      adSoyad: adSoyad,
-      iban: "",
-    });
+      const user = userCredential.user;
 
-    // E-posta doğrulama bağlantısı gönder
-    await sendEmailVerification(user);
-    alert("Kayıt başarılı! Lütfen e-posta adresinizi doğrulamak için gelen kutunuzu kontrol edin.");
+      await updateProfile(user, { displayName: adSoyad });
 
-    router.push("/profil"); // Profil sayfasına yönlendirme
-  } catch (error) {
-    setHata("Kayıt başarısız: " + error.message);
-  }
-};
+      await setDoc(doc(db, "kullanicilar", user.uid), {
+        uid: user.uid,
+        email: user.email,
+        adSoyad: adSoyad,
+        iban: "",
+      });
+
+      await sendEmailVerification(user);
+
+      alert(
+        "Kayıt başarılı! Lütfen e-posta adresinizi doğrulamak için gelen kutunuzu kontrol edin."
+      );
+
+      router.replace("/profil");
+    } catch (error) {
+      setHata("Kayıt başarısız: " + error.message);
+    }
+  };
 
   return (
     <>
@@ -61,15 +68,22 @@ const handleRegister = async (e) => {
         <title>Kayıt Ol | Yolcu Beraberi</title>
         <meta name="description" content="Yeni bir hesap oluşturun." />
         <meta property="og:title" content="Kayıt Ol" />
-        <meta property="og:description" content="Yolcu Beraberi'ne katılmak için kayıt olun." />
+        <meta
+          property="og:description"
+          content="Yolcu Beraberi'ne katılmak için kayıt olun."
+        />
         <meta property="og:type" content="website" />
-        <meta property="og:url" content="https://www.yolcuberaberi.com.tr/kayit" />
+        <meta
+          property="og:url"
+          content="https://www.yolcuberaberi.com.tr/kayit"
+        />
         <link rel="manifest" href="/manifest.json" />
         <meta name="theme-color" content="#2563eb" />
       </Head>
 
       <div className="max-w-md mx-auto py-12 px-4">
         <h1 className="text-2xl font-bold mb-6">Kayıt Ol</h1>
+
         <form onSubmit={handleRegister} className="space-y-4">
           <input
             type="text"
@@ -79,6 +93,7 @@ const handleRegister = async (e) => {
             className="w-full border px-4 py-2 rounded"
             required
           />
+
           <input
             type="email"
             placeholder="E-posta"
@@ -87,6 +102,7 @@ const handleRegister = async (e) => {
             className="w-full border px-4 py-2 rounded"
             required
           />
+
           <input
             type="password"
             placeholder="Şifre"
@@ -95,7 +111,11 @@ const handleRegister = async (e) => {
             className="w-full border px-4 py-2 rounded"
             required
           />
-          {hata && <p className="text-red-500 text-sm">{hata}</p>}
+
+          {hata && (
+            <p className="text-red-500 text-sm">{hata}</p>
+          )}
+
           <button
             type="submit"
             className="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700"
@@ -106,4 +126,4 @@ const handleRegister = async (e) => {
       </div>
     </>
   );
-          }
+}
