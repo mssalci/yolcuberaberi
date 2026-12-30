@@ -22,15 +22,26 @@ export default function Login() {
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [router]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
     setError(null);
 
     try {
-      await signInWithEmailAndPassword(auth, email, password);
-      router.push("/en/profil");
+      const userCredential = await signInWithEmailAndPassword(
+        auth,
+        email,
+        password
+      );
+
+      const user = userCredential.user;
+
+      if (user.emailVerified) {
+        router.replace("/en");
+      } else {
+        router.replace("/en/profil");
+      }
     } catch (error) {
       setError("Login failed: " + error.message);
     }
