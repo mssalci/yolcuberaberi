@@ -1,3 +1,4 @@
+
 import Head from "next/head";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
@@ -22,8 +23,8 @@ export default function Register() {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
-      if (user && !isRegistering) {
-        router.push("/en");
+      if (user && user.emailVerified && !isRegistering) {
+        router.replace("/en");
       }
     });
 
@@ -65,7 +66,7 @@ export default function Register() {
         "Registration successful! A verification email has been sent. Please check your inbox and spam folder."
       );
 
-      router.push("/en/profil");
+      router.replace("/en/profil");
 
     } catch (err) {
       console.error("Registration error:", err.code, err.message);
