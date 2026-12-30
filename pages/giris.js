@@ -1,4 +1,3 @@
-// pages/giris.js
 
 import Head from "next/head";
 import { useState, useEffect } from "react";
@@ -6,7 +5,6 @@ import { useRouter } from "next/router";
 import {
   signInWithEmailAndPassword,
   onAuthStateChanged,
-  signOut,
 } from "firebase/auth";
 import { auth } from "../firebase/firebaseConfig";
 
@@ -19,24 +17,33 @@ export default function Giris() {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       if (user && user.emailVerified) {
-        router.replace("/"); // Doğrulandıysa yönlendir
+        router.replace("/");
       }
     });
+
     return () => unsubscribe();
-  }, []);
+  }, [router]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
     setHata(null);
 
     try {
-  const userCredential = await signInWithEmailAndPassword(auth, email, sifre);
-  const user = userCredential.user;
+      const userCredential = await signInWithEmailAndPassword(
+        auth,
+        email,
+        sifre
+      );
 
-  // Giriş başarılı, yönlendirme yap
-  router.push("/profil"); // veya doğrudan "/"
-} catch (error) {
-  setHata("Giriş başarısız: " + error.message);
+      const user = userCredential.user;
+
+      if (user.emailVerified) {
+        router.replace("/");
+      } else {
+        router.replace("/profil");
+      }
+    } catch (error) {
+      setHata("Giriş başarısız: " + error.message);
     }
   };
 
@@ -44,17 +51,27 @@ export default function Giris() {
     <>
       <Head>
         <title>Giriş Yap | Yolcu Beraberi</title>
-        <meta name="description" content="Hesabınıza giriş yapın, talepleri yönetin, teklifler verin." />
+        <meta
+          name="description"
+          content="Hesabınıza giriş yapın, talepleri yönetin, teklifler verin."
+        />
         <meta property="og:title" content="Giriş Yap" />
-        <meta property="og:description" content="Yolcu Beraberi hesabınıza erişin." />
+        <meta
+          property="og:description"
+          content="Yolcu Beraberi hesabınıza erişin."
+        />
         <meta property="og:type" content="website" />
-        <meta property="og:url" content="https://www.yolcuberaberi.com.tr/giris" />
+        <meta
+          property="og:url"
+          content="https://www.yolcuberaberi.com.tr/giris"
+        />
         <link rel="manifest" href="/manifest.json" />
         <meta name="theme-color" content="#2563eb" />
       </Head>
 
       <div className="max-w-md mx-auto py-12 px-4">
         <h1 className="text-2xl font-bold mb-6">Giriş Yap</h1>
+
         <form onSubmit={handleLogin} className="space-y-4">
           <input
             type="email"
@@ -64,6 +81,7 @@ export default function Giris() {
             className="w-full border px-4 py-2 rounded"
             required
           />
+
           <input
             type="password"
             placeholder="Şifre"
@@ -72,7 +90,11 @@ export default function Giris() {
             className="w-full border px-4 py-2 rounded"
             required
           />
-          {hata && <p className="text-red-500 text-sm">{hata}</p>}
+
+          {hata && (
+            <p className="text-red-500 text-sm">{hata}</p>
+          )}
+
           <button
             type="submit"
             className="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700"
@@ -83,4 +105,4 @@ export default function Giris() {
       </div>
     </>
   );
-          }
+}
