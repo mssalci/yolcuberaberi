@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { db } from "../../firebase/firebaseConfig";
 import {
@@ -34,26 +35,14 @@ export default function CreateRequestOrTrip() {
   });
 
   useEffect(() => {
-    if (!loading && (!user || !user.emailVerified)) {
-      router.push("/en/profil");
+    if (loading) return;
+
+    if (!user) {
+      router.replace("/en/giris");
+    } else if (!user.emailVerified) {
+      router.replace("/en/profil");
     }
   }, [loading, user, router]);
-
-  if (user && !user.emailVerified) {
-    return (
-      <main className="min-h-screen flex items-center justify-center text-center p-4">
-        <div>
-          <h2 className="text-2xl font-semibold mb-4">
-            Email Verification Required
-          </h2>
-          <p>
-            Please verify the email address associated with your account.
-            You will be able to access this page after verification.
-          </p>
-        </div>
-      </main>
-    );
-  }
 
   const handleChange = (e, setStateFunc) => {
     setStateFunc((prev) => ({
@@ -64,6 +53,11 @@ export default function CreateRequestOrTrip() {
 
   const handleRequestSubmit = async (e) => {
     e.preventDefault();
+
+    if (!user || !user.emailVerified) {
+      router.replace(user ? "/en/profil" : "/en/giris");
+      return;
+    }
 
     try {
       const requestQuery = query(
@@ -96,6 +90,11 @@ export default function CreateRequestOrTrip() {
   const handleTripSubmit = async (e) => {
     e.preventDefault();
 
+    if (!user || !user.emailVerified) {
+      router.replace(user ? "/en/profil" : "/en/giris");
+      return;
+    }
+
     try {
       const tripQuery = query(
         collection(db, "yolculuklar"),
@@ -126,10 +125,28 @@ export default function CreateRequestOrTrip() {
 
   if (loading) return <Loading />;
 
+  if (!user) return <Loading />;
+
+  if (!user.emailVerified) {
+    return (
+      <main className="min-h-screen flex items-center justify-center text-center p-4">
+        <div>
+          <h2 className="text-2xl font-semibold mb-4">
+            Email Verification Required
+          </h2>
+          <p>
+            Please verify the email address associated with your account.
+            You will be able to access this page after verification.
+          </p>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <>
       <Head>
-        <title>Create Request / Trip | Travel Together</title>
+        <title>Create Request / Trip | Passenger's Belongings</title>
         <meta
           name="description"
           content="Create an item request or publish your upcoming trip."
