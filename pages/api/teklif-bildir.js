@@ -1,7 +1,7 @@
 
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
-import { FieldValue, getFirestore } from "firebase-admin/firestore";
+import { getFirestore } from "firebase-admin/firestore";
 import nodemailer from "nodemailer";
 
 function getAdminServices() {
@@ -49,8 +49,7 @@ export default async function handler(req, res) {
       return res.status(400).json({ message: "Geçerli bir offerId gerekli." });
     }
 
-    const offerRef = db.collection("teklifler").doc(offerId);
-    const offerSnapshot = await offerRef.get();
+    const offerSnapshot = await db.collection("teklifler").doc(offerId).get();
 
     if (!offerSnapshot.exists) {
       return res.status(404).json({ message: "Teklif bulunamadı." });
@@ -63,7 +62,6 @@ export default async function handler(req, res) {
     }
 
     let ownerId;
-    let itemType;
 
     if (offer.talepId) {
       const itemSnapshot = await db.collection("talepler").doc(offer.talepId).get();
@@ -73,7 +71,6 @@ export default async function handler(req, res) {
       }
 
       ownerId = itemSnapshot.data().kullaniciId;
-      itemType = "talep";
     } else if (offer.yolculukId) {
       const itemSnapshot = await db.collection("yolculuklar").doc(offer.yolculukId).get();
 
@@ -82,7 +79,6 @@ export default async function handler(req, res) {
       }
 
       ownerId = itemSnapshot.data().kullaniciId;
-      itemType = "yolculuk";
     } else {
       return res.status(400).json({ message: "Teklifin bağlı olduğu kayıt bulunamadı." });
     }
@@ -104,68 +100,19 @@ export default async function handler(req, res) {
       throw new Error("E-posta ortam değişkenleri eksik.");
     }
 
-    const notificationRef = db
-      .collection("offerEmailNotifications")
-      .doc(offerId);
-
-    const shouldSend = await db.runTransaction(async (transaction) => {
-      const notificationSnapshot = await transaction.get(notificationRef);
-
-      if (notificationSnapshot.exists) {
-        const notification = notificationSnapshot.data();
-
-        if (notification.status === "sent") {
-          return false;
-        }
-
-        if (
-          notification.status === "processing" &&
-          notification.lockedAtMs &&
-          Date.now() - notification.lockedAtMs < 5 * 60 * 1000
-        ) {
-          return false;
-        }
-      }
-
-      transaction.set(
-        notificationRef,
-        {
-          status: "processing",
-          lockedAtMs: Date.now(),
-          updatedAt: FieldValue.serverTimestamp(),
-        },
-        { merge: true }
-      );
-
-      return true;
+    const transporter = nodemailer.createTransport({
+      service: "gmail",
+      auth: {
+        user: process.env.MAIL_USER,
+        pass: process.env.MAIL_PASS,
+      },
     });
 
-    if (!shouldSend) {
-      return res.status(200).json({
-        sent: false,
-        message: "Bildirim daha önce gönderilmiş veya işlemde.",
-      });
-    }
-
-    try {
-      const transporter = nodemailer.createTransport({
-        service: "gmail",
-        auth: {
-          user: process.env.MAIL_USER,
-          pass: process.env.MAIL_PASS,
-        },
-      });
-
-      const subject = "Yolcu Beraberi | Yeni Teklif / New Offer";
-
-      const recordName =
-        itemType === "talep" ? "talebinize / your request" : "yolculuğunuza / your journey";
-
-      await transporter.sendMail({
-        from: `"Yolcu Beraberi" <${process.env.MAIL_USER}>`,
-        to: owner.email,
-        subject,
-        text: `
+    await transporter.sendMail({
+      from: `"Yolcu Beraberi" <${process.env.MAIL_USER}>`,
+      to: owner.email,
+      subject: "Yolcu Beraberi | Yeni Teklif / New Offer",
+      text: `
 Merhaba,
 
 Yolcu Beraberi'nde yeni bir teklifiniz var.
@@ -179,50 +126,31 @@ You have a new offer on Yolcu Beraberi.
 Please log in to your account to view the offer.
 
 Yolcu Beraberi
-        `,
-        html: `
-          <div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#333;line-height:1.6">
-            <h2>Yolcu Beraberi</h2>
+      `,
+      html: `
+        <div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#333;line-height:1.6">
+          <h2>Yolcu Beraberi</h2>
 
-            <h3>Yeni Teklif Aldınız!</h3>
-            <p>Merhaba,</p>
-            <p>Yolcu Beraberi'nde yeni bir teklifiniz var.</p>
-            <p>Teklifinizi görüntülemek için hesabınıza giriş yapabilirsiniz.</p>
+          <h3>Yeni Teklif Aldınız!</h3>
+          <p>Merhaba,</p>
+          <p>Yolcu Beraberi'nde yeni bir teklifiniz var.</p>
+          <p>Teklifinizi görüntülemek için hesabınıza giriş yapabilirsiniz.</p>
 
-            <hr style="border:none;border-top:1px solid #ddd;margin:24px 0">
+          <hr style="border:none;border-top:1px solid #ddd;margin:24px 0">
 
-            <h3>You Have a New Offer!</h3>
-            <p>Hello,</p>
-            <p>You have a new offer on Yolcu Beraberi.</p>
-            <p>Please log in to your account to view the offer.</p>
+          <h3>You Have a New Offer!</h3>
+          <p>Hello,</p>
+          <p>You have a new offer on Yolcu Beraberi.</p>
+          <p>Please log in to your account to view the offer.</p>
 
-            <hr style="border:none;border-top:1px solid #ddd;margin:24px 0">
-            <p style="color:#777;font-size:12px">Yolcu Beraberi</p>
-          </div>
-        `,
-      });
+          <hr style="border:none;border-top:1px solid #ddd;margin:24px 0">
+          <p style="color:#777;font-size:12px">Yolcu Beraberi</p>
+        </div>
+      `,
+    });
 
-      await notificationRef.set(
-        {
-          status: "sent",
-          sentAt: FieldValue.serverTimestamp(),
-          updatedAt: FieldValue.serverTimestamp(),
-        },
-        { merge: true }
-      );
+    return res.status(200).json({ sent: true });
 
-      return res.status(200).json({ sent: true });
-    } catch (mailError) {
-      await notificationRef.set(
-        {
-          status: "failed",
-          updatedAt: FieldValue.serverTimestamp(),
-        },
-        { merge: true }
-      );
-
-      throw mailError;
-    }
   } catch (error) {
     console.error("Teklif e-posta bildirimi hatası:", error.message);
 
