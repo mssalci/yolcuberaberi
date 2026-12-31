@@ -413,10 +413,14 @@ export default function RequestDetail() {
   </h1>
 </section>
 
-        <section className="bg-white rounded-2xl shadow-sm p-5 md:p-6">
-          <h2 className="text-lg font-semibold text-[#12345A] mb-3">
-            Request Description
-          </h2>
+<section className="bg-white rounded-2xl shadow-sm p-5 md:p-6">
+  <h2 className="text-lg font-semibold text-[#12345A] mb-2 break-words">
+    {request.baslik}
+  </h2>
+
+  <h3 className="text-base font-semibold text-[#12345A] mb-3">
+    Request Description
+  </h3>
 
           <p className="text-slate-700 leading-relaxed whitespace-pre-wrap">
             {request.aciklama}
