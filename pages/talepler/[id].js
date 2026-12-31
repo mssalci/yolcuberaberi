@@ -406,7 +406,7 @@ export default function TalepDetay() {
     Talep Detayları
   </h1>
 </section>
-
+<section className="bg-white rounded-2xl shadow-sm p-5 md:p-6">
 <h2 className="text-lg font-semibold text-[#12345A] mb-2 break-words">
   {talep.baslik}
 </h2>
