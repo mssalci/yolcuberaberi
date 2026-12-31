@@ -307,9 +307,7 @@ export default function TaleplerYolculuklar() {
                           key={y.id}
                           className="bg-white border border-slate-100 p-5 rounded-2xl shadow-sm hover:shadow-md transition flex flex-col"
                         >
-                          <h3 className="text-lg font-bold text-[#12345A] mb-4">
-                            Yolculuk
-                          </h3>
+        
 
                           <div className="bg-slate-50 rounded-xl p-4 space-y-3 mb-4 flex-1">
                             <p className="text-sm text-slate-700">
