@@ -407,17 +407,11 @@ export default function RequestDetail() {
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-8 md:py-10">
       <div className="max-w-3xl mx-auto space-y-6">
-        <section className="bg-[#12345A] text-white rounded-2xl p-6 md:p-8 shadow-sm">
-          <p className="text-sm text-blue-200 mb-2">
-            ALONGET Yolcu Beraberi
-          </p>
-          <h1 className="text-2xl md:text-3xl font-bold break-words">
-            {request.baslik}
-          </h1>
-          <p className="text-blue-100 mt-3 text-sm">
-            Request details
-          </p>
-        </section>
+   <section className="bg-[#12345A] text-white rounded-2xl p-6 md:p-8 shadow-sm">
+  <h1 className="text-2xl md:text-3xl font-bold">
+    Request Details
+  </h1>
+</section>
 
         <section className="bg-white rounded-2xl shadow-sm p-5 md:p-6">
           <h2 className="text-lg font-semibold text-[#12345A] mb-3">
