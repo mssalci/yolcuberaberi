@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { auth, db } from "../../firebase/firebaseConfig";
 import {
@@ -153,9 +154,23 @@ export default function Taleplerim() {
             })
           );
 
+          let yolculukSahibiAdSoyad = "Bilinmiyor";
+
+          if (yolculukData.kullaniciId) {
+            const kullaniciSnap = await getDoc(
+              doc(db, "kullanicilar", yolculukData.kullaniciId)
+            );
+
+            if (kullaniciSnap.exists()) {
+              yolculukSahibiAdSoyad =
+                kullaniciSnap.data().adSoyad || "Bilinmiyor";
+            }
+          }
+
           yolculuklarArr.push({
             id: yolculukDoc.id,
             ...yolculukData,
+            yolculukSahibiAdSoyad,
             teklifler,
           });
         }
@@ -389,24 +404,55 @@ export default function Taleplerim() {
                         </h3>
                       </div>
 
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        <div className={bilgiStili}>
-                          <p className="mb-1 font-semibold text-slate-500">
-                            Not
-                          </p>
-                          <p>{yolculuk.not || "-"}</p>
+                      <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                        <h2 className="text-lg font-semibold text-[#12345A] mb-4">
+                          Yolculuk Bilgileri
+                        </h2>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div className="bg-slate-50 rounded-xl p-4">
+                            <p className="text-xs text-slate-500 mb-1">
+                              Kalkış
+                            </p>
+                            <p className="font-medium text-slate-800">
+                              {yolculuk.kalkis || "-"}
+                            </p>
+                          </div>
+
+                          <div className="bg-slate-50 rounded-xl p-4">
+                            <p className="text-xs text-slate-500 mb-1">
+                              Varış
+                            </p>
+                            <p className="font-medium text-slate-800">
+                              {yolculuk.varis || "-"}
+                            </p>
+                          </div>
+
+                          <div className="bg-slate-50 rounded-xl p-4">
+                            <p className="text-xs text-slate-500 mb-1">
+                              Tarih
+                            </p>
+                            <p className="font-medium text-slate-800">
+                              {yolculuk.tarih || "-"}
+                            </p>
+                          </div>
+
+                          <div className="bg-slate-50 rounded-xl p-4">
+                            <p className="text-xs text-slate-500 mb-1">
+                              Yolculuk Sahibi
+                            </p>
+                            <p className="font-medium text-slate-800">
+                              {yolculuk.yolculukSahibiAdSoyad || "Bilinmiyor"}
+                            </p>
+                          </div>
                         </div>
 
-                        <div className={bilgiStili}>
-                          <p className="mb-1 font-semibold text-slate-500">
-                            Yolculuk Tarihi
+                        <div className="bg-slate-50 rounded-xl p-4 mt-3">
+                          <p className="text-xs text-slate-500 mb-1">
+                            Not
                           </p>
-                          <p>
-                            {yolculuk.tarihOlusturma?.toDate
-                              ? yolculuk.tarihOlusturma
-                                  .toDate()
-                                  .toLocaleDateString()
-                              : yolculuk.tarih || "-"}
+                          <p className="text-slate-800 whitespace-pre-wrap">
+                            {yolculuk.not || "-"}
                           </p>
                         </div>
                       </div>
