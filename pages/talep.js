@@ -212,7 +212,7 @@ export default function TalepYolculukOlustur() {
 
               <div>
                 <label className="block mb-1 font-semibold">
-                  Ülke
+                  Ülke / Şehir
                 </label>
                 <input
                   name="ulke"
