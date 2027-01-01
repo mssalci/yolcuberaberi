@@ -281,7 +281,12 @@ export default function MyRequests() {
                           </p>
                           <p>{request.aciklama || "-"}</p>
                         </div>
-
+<div className={bilgiStili}>
+  <p className="mb-1 font-semibold text-slate-500">
+    Country / City
+  </p>
+  <p>{talep.ulke || "-"}</p>
+</div>
                         <div className={infoStyle}>
                           <p className="mb-1 font-semibold text-slate-500">
                             Budget
