@@ -393,9 +393,7 @@ export default function Taleplerim() {
                       </div>
 
                       <div className="rounded-2xl border border-slate-200 bg-white p-5">
-                        <h2 className="text-lg font-semibold text-[#12345A] mb-4">
-                          Yolculuk Bilgileri
-                        </h2>
+                        
 
                         <div className="bg-slate-50 rounded-xl p-4">
                           <p className="text-xs text-slate-500 mb-1">
