@@ -155,12 +155,7 @@ export default function Tekliflerim() {
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-8">
       <div className="mx-auto max-w-4xl">
-        <div className="mb-8 rounded-2xl bg-[#12345A] p-6 text-white shadow-md">
-          <h1 className="text-2xl font-bold">Tekliflerim</h1>
-          <p className="mt-2 text-sm text-blue-100">
-            Verdiğiniz teklifleri, eşleşmeleri ve mesajlaşmaları buradan takip edebilirsiniz.
-          </p>
-        </div>
+        
 
         {yukleniyor ? (
           <div className="rounded-2xl bg-white p-8 text-center text-slate-500 shadow-sm">
