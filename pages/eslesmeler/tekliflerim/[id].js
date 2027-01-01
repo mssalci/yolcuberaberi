@@ -188,9 +188,7 @@ export default function TeklifDetay() {
         <div className="max-w-2xl mx-auto bg-white rounded-2xl p-6 shadow-sm text-red-600">
           <p>{hata || "Teklif bulunamadı."}</p>
           
-          <p className="mt-2 text-xs text-slate-400 break-all">
-            Teklif ID: {id || "-"}
-          </p>
+        
         </div>
       </div>
     );
