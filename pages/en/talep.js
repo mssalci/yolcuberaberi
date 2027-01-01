@@ -212,7 +212,7 @@ export default function CreateRequestOrTrip() {
 
               <div>
                 <label className="block mb-1 font-semibold">
-                  Country
+                  Country / City
                 </label>
                 <input
                   name="ulke"
