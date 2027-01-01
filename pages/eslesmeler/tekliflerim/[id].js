@@ -226,8 +226,10 @@ export default function TeklifDetay() {
             {ilgiliKayitTipi || "İlgili Kayıt"}
           </h2>
 
-          {bilgiSatiri("Başlık / Güzergâh", ilgiliBaslik)}
-
+          {bilgiSatiri(
+  ilgiliKayitTipi === "Talep" ? "Başlık" : "Güzergâh",
+  ilgiliBaslik
+)}
           {ilgiliKayit?.aciklama &&
             bilgiSatiri("Açıklama", ilgiliKayit.aciklama)}
 
@@ -238,10 +240,10 @@ export default function TeklifDetay() {
             bilgiSatiri("Varış", ilgiliKayit.varis)}
 
           {ilgiliKayit?.tarih &&
-            bilgiSatiri(
-              "Yolculuk Tarihi",
-              tarihFormatla(ilgiliKayit.tarih)
-            )}
+  bilgiSatiri(
+    ilgiliKayitTipi === "Talep" ? "Talep Tarihi" : "Yolculuk Tarihi",
+    tarihFormatla(ilgiliKayit.tarih)
+  )}
 
           {ilgiliKayit?.not &&
             bilgiSatiri("Yolculuk Notu", ilgiliKayit.not)}
