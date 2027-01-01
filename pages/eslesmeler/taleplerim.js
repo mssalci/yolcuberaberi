@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { auth, db } from "../../firebase/firebaseConfig";
 import {
@@ -8,6 +7,7 @@ import {
   where,
   doc,
   deleteDoc,
+  getDoc,
 } from "firebase/firestore";
 import Link from "next/link";
 import GirisUyari from "../../components/GirisUyari";
@@ -62,9 +62,29 @@ export default function Taleplerim() {
                 )
               );
 
+              const teklifData = teklifDoc.data();
+              const eslesme = esSnap.docs[0]?.data();
+
+              const teklifVerenId =
+                eslesme?.teklifVerenId || teklifData.teklifVerenId;
+
+              let teklifVerenAd = "Bilinmiyor";
+
+              if (teklifVerenId) {
+                const kullaniciSnap = await getDoc(
+                  doc(db, "kullanicilar", teklifVerenId)
+                );
+
+                if (kullaniciSnap.exists()) {
+                  teklifVerenAd =
+                    kullaniciSnap.data().adSoyad || "Bilinmiyor";
+                }
+              }
+
               return {
                 id: teklifDoc.id,
-                ...teklifDoc.data(),
+                ...teklifData,
+                teklifVerenAd,
                 eslesmeId: esSnap.docs[0]?.id || null,
               };
             })
@@ -105,9 +125,29 @@ export default function Taleplerim() {
                 )
               );
 
+              const teklifData = teklifDoc.data();
+              const eslesme = esSnap.docs[0]?.data();
+
+              const teklifVerenId =
+                eslesme?.teklifVerenId || teklifData.teklifVerenId;
+
+              let teklifVerenAd = "Bilinmiyor";
+
+              if (teklifVerenId) {
+                const kullaniciSnap = await getDoc(
+                  doc(db, "kullanicilar", teklifVerenId)
+                );
+
+                if (kullaniciSnap.exists()) {
+                  teklifVerenAd =
+                    kullaniciSnap.data().adSoyad || "Bilinmiyor";
+                }
+              }
+
               return {
                 id: teklifDoc.id,
-                ...teklifDoc.data(),
+                ...teklifData,
+                teklifVerenAd,
                 eslesmeId: esSnap.docs[0]?.id || null,
               };
             })
@@ -268,7 +308,7 @@ export default function Taleplerim() {
 
                       <div className="border-t border-slate-100 pt-4">
                         <p className="mb-3 font-semibold text-[#12345A]">
-                          Gelen Teklifler
+                          Teklif Verenler
                         </p>
 
                         {talep.teklifler.length === 0 ? (
@@ -282,38 +322,33 @@ export default function Taleplerim() {
                                 key={teklif.id}
                                 className="rounded-xl border border-blue-100 bg-blue-50/60 p-4"
                               >
-                                <div className="mb-3 space-y-1 text-sm text-slate-700">
-                                  <p>
-                                    <span className="font-semibold">Fiyat:</span>{" "}
-                                    ₺{teklif.fiyat}
+                                <div className="space-y-1 text-sm text-slate-600">
+                                  <p className="font-semibold text-slate-800">
+                                    Fiyat: ₺{teklif.fiyat ?? "-"}
                                   </p>
                                   <p>
-                                    <span className="font-semibold">Not:</span>{" "}
-                                    {teklif.not || "-"}
+                                    Teklif Veren: {teklif.teklifVerenAd || "Bilinmiyor"}
+                                  </p>
+                                  <p>
+                                    Teslim Tarihi: {teklif.tarih || "-"}
+                                  </p>
+                                  <p>
+                                    Not: {teklif.not || "-"}
                                   </p>
                                 </div>
 
-                                <div className="flex flex-wrap gap-2">
+                                {teklif.eslesmeId ? (
                                   <Link
-                                    href={`/eslesmeler/tekliflerim/${teklif.id}`}
-                                    className="rounded-lg bg-[#12345A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#1b4777]"
+                                    href={`/chat/${teklif.eslesmeId}`}
+                                    className="mt-3 inline-block rounded-xl bg-[#12345A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1b4777]"
                                   >
-                                    Teklif Detayı
+                                    Sohbete Git
                                   </Link>
-
-                                  {teklif.eslesmeId ? (
-                                    <Link
-                                      href={`/chat/${teklif.eslesmeId}`}
-                                      className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700"
-                                    >
-                                      Mesajlaş
-                                    </Link>
-                                  ) : (
-                                    <span className="self-center text-xs text-slate-500">
-                                      Henüz eşleşme oluşturulmamış.
-                                    </span>
-                                  )}
-                                </div>
+                                ) : (
+                                  <span className="mt-3 inline-block text-xs text-slate-500">
+                                    Henüz eşleşme oluşturulmamış.
+                                  </span>
+                                )}
                               </li>
                             ))}
                           </ul>
@@ -378,7 +413,7 @@ export default function Taleplerim() {
 
                       <div className="border-t border-slate-100 pt-4">
                         <p className="mb-3 font-semibold text-[#12345A]">
-                          Gelen Teklifler
+                          Teklif Verenler
                         </p>
 
                         {yolculuk.teklifler.length === 0 ? (
@@ -392,38 +427,33 @@ export default function Taleplerim() {
                                 key={teklif.id}
                                 className="rounded-xl border border-blue-100 bg-blue-50/60 p-4"
                               >
-                                <div className="mb-3 space-y-1 text-sm text-slate-700">
-                                  <p>
-                                    <span className="font-semibold">Fiyat:</span>{" "}
-                                    ₺{teklif.fiyat}
+                                <div className="space-y-1 text-sm text-slate-600">
+                                  <p className="font-semibold text-slate-800">
+                                    Fiyat: ₺{teklif.fiyat ?? "-"}
                                   </p>
                                   <p>
-                                    <span className="font-semibold">Not:</span>{" "}
-                                    {teklif.not || "-"}
+                                    Teklif Veren: {teklif.teklifVerenAd || "Bilinmiyor"}
+                                  </p>
+                                  <p>
+                                    Teslim Tarihi: {teklif.tarih || "-"}
+                                  </p>
+                                  <p>
+                                    Not: {teklif.not || "-"}
                                   </p>
                                 </div>
 
-                                <div className="flex flex-wrap gap-2">
+                                {teklif.eslesmeId ? (
                                   <Link
-                                    href={`/eslesmeler/tekliflerim/${teklif.id}`}
-                                    className="rounded-lg bg-[#12345A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#1b4777]"
+                                    href={`/chat/${teklif.eslesmeId}`}
+                                    className="mt-3 inline-block rounded-xl bg-[#12345A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1b4777]"
                                   >
-                                    Teklif Detayı
+                                    Sohbete Git
                                   </Link>
-
-                                  {teklif.eslesmeId ? (
-                                    <Link
-                                      href={`/chat/${teklif.eslesmeId}`}
-                                      className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700"
-                                    >
-                                      Mesajlaş
-                                    </Link>
-                                  ) : (
-                                    <span className="self-center text-xs text-slate-500">
-                                      Henüz eşleşme oluşturulmamış.
-                                    </span>
-                                  )}
-                                </div>
+                                ) : (
+                                  <span className="mt-3 inline-block text-xs text-slate-500">
+                                    Henüz eşleşme oluşturulmamış.
+                                  </span>
+                                )}
                               </li>
                             ))}
                           </ul>
