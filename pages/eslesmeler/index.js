@@ -6,8 +6,7 @@ import Tekliflerim from "./tekliflerim";
 
 export default function EslesmelerPage() {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState("taleplerim");
-
+  const [activeTab, setActiveTab] = useState(null);
   useEffect(() => {
     if (router.isReady) {
       setActiveTab(
