@@ -179,17 +179,7 @@ export default function TeklifDetay() {
   };
 
   if (!router.isReady || yukleniyor) {
-    return (
-      <div className="min-h-screen bg-slate-50 p-6">
-        <div className="max-w-2xl mx-auto bg-white rounded-2xl p-6 shadow-sm text-slate-600">
-          <p>Yükleniyor...</p>
-          
-          <p className="mt-2 text-xs text-slate-400 break-all">
-            Teklif ID: {id || "Henüz alınmadı"}
-          </p>
-        </div>
-      </div>
-    );
+    return null;
   }
 
   if (hata || !teklif) {
