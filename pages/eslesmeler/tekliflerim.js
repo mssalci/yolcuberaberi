@@ -240,11 +240,11 @@ export default function Tekliflerim() {
 
                     <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-3">
                       <Link
-                        href={`/eslesmeler/tekliflerim/${e.teklif.id}`}
-                        className="rounded-lg bg-[#12345A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#1b4777]"
-                      >
-                        Teklif Detayı
-                      </Link>
+  href={`/eslesmeler/tekliflerim/${e.teklif.id}?from=tekliflerim`}
+  className="rounded-lg bg-[#12345A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#1b4777]"
+>
+  Teklif Detayı
+</Link>
 
                       <Link
                         href={`/chat/${e.id}`}
