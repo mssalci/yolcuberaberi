@@ -163,13 +163,7 @@ export default function OfferDetails() {
   };
 
   if (!router.isReady || loading) {
-    return (
-      <div className="min-h-screen bg-slate-50 p-6">
-        <div className="max-w-2xl mx-auto bg-white rounded-2xl p-6 shadow-sm text-slate-600">
-          <p>Loading...</p>
-        </div>
-      </div>
-    );
+    return null;
   }
 
   if (error || !offer) {
