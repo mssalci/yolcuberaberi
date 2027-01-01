@@ -25,6 +25,22 @@ export default function TeklifDetay() {
 
   const todayStr = new Date().toISOString().split("T")[0];
 
+  const tarihFormatla = (deger) => {
+    if (!deger) return "-";
+
+    if (typeof deger === "string") return deger;
+
+    if (deger?.toDate) {
+      return deger.toDate().toLocaleDateString("tr-TR");
+    }
+
+    if (deger instanceof Date) {
+      return deger.toLocaleDateString("tr-TR");
+    }
+
+    return "-";
+  };
+
   const fetchTeklif = async () => {
     if (!id) return;
 
@@ -46,7 +62,10 @@ export default function TeklifDetay() {
       setTeklif(data);
       setFiyat(data.fiyat?.toString() || "");
       setNot(data.not || "");
-      setTarih(data.tarih || "");
+      setTarih(
+        typeof data.tarih === "string" ? data.tarih : ""
+      );
+
       setYetkili(
         !!auth.currentUser &&
         auth.currentUser.uid === data.teklifVerenId
@@ -236,7 +255,10 @@ export default function TeklifDetay() {
             bilgiSatiri("Varış", ilgiliKayit.varis)}
 
           {ilgiliKayit?.tarih &&
-            bilgiSatiri("Yolculuk Tarihi", ilgiliKayit.tarih)}
+            bilgiSatiri(
+              "Yolculuk Tarihi",
+              tarihFormatla(ilgiliKayit.tarih)
+            )}
 
           {ilgiliKayit?.not &&
             bilgiSatiri("Yolculuk Notu", ilgiliKayit.not)}
@@ -250,7 +272,10 @@ export default function TeklifDetay() {
             )}
 
           {teklif.tarih &&
-            bilgiSatiri("Teslim Tarihi", teklif.tarih)}
+            bilgiSatiri(
+              "Teslim Tarihi",
+              tarihFormatla(teklif.tarih)
+            )}
 
           {teklif.kalkisUlke &&
             bilgiSatiri("Kalkış Ülkesi", teklif.kalkisUlke)}
@@ -261,7 +286,7 @@ export default function TeklifDetay() {
           {teklif.tahminiTarih &&
             bilgiSatiri(
               "Tahmini Geliş Tarihi",
-              teklif.tahminiTarih
+              tarihFormatla(teklif.tahminiTarih)
             )}
 
           {teklif.fiyat !== undefined &&
