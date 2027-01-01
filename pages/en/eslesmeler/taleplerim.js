@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { auth, db } from "../../../firebase/firebaseConfig";
 import {
@@ -8,6 +7,7 @@ import {
   where,
   doc,
   deleteDoc,
+  getDoc,
 } from "firebase/firestore";
 import Link from "next/link";
 
@@ -23,6 +23,7 @@ export default function MyRequests() {
       setUser(usr);
       setAuthChecked(true);
     });
+
     return () => unsubscribe();
   }, []);
 
@@ -64,9 +65,29 @@ export default function MyRequests() {
                 )
               );
 
+              const offerData = offerDoc.data();
+              const match = matchSnap.docs[0]?.data();
+
+              const offererId =
+                match?.teklifVerenId || offerData.teklifVerenId;
+
+              let offererName = "Unknown";
+
+              if (offererId) {
+                const userSnap = await getDoc(
+                  doc(db, "kullanicilar", offererId)
+                );
+
+                if (userSnap.exists()) {
+                  offererName =
+                    userSnap.data().adSoyad || "Unknown";
+                }
+              }
+
               return {
                 id: offerDoc.id,
-                ...offerDoc.data(),
+                ...offerData,
+                offererName,
                 matchId: matchSnap.docs[0]?.id || null,
               };
             })
@@ -107,9 +128,29 @@ export default function MyRequests() {
                 )
               );
 
+              const offerData = offerDoc.data();
+              const match = matchSnap.docs[0]?.data();
+
+              const offererId =
+                match?.teklifVerenId || offerData.teklifVerenId;
+
+              let offererName = "Unknown";
+
+              if (offererId) {
+                const userSnap = await getDoc(
+                  doc(db, "kullanicilar", offererId)
+                );
+
+                if (userSnap.exists()) {
+                  offererName =
+                    userSnap.data().adSoyad || "Unknown";
+                }
+              }
+
               return {
                 id: offerDoc.id,
-                ...offerDoc.data(),
+                ...offerData,
+                offererName,
                 matchId: matchSnap.docs[0]?.id || null,
               };
             })
@@ -198,7 +239,9 @@ export default function MyRequests() {
         );
       }
 
-      alert(`The ${itemName} and its related offers have been deleted.`);
+      alert(
+        `The ${itemName} and its related offers have been deleted.`
+      );
     } catch (err) {
       console.error("Error deleting item:", err);
       alert("An error occurred while deleting the item.");
@@ -266,7 +309,6 @@ export default function MyRequests() {
                   {requests.map((request) => (
                     <li key={request.id} className={cardStyle}>
                       <div className="border-b border-slate-100 pb-3">
-                      
                         <h3 className="mt-1 text-lg font-bold text-[#12345A]">
                           {request.baslik || "-"}
                         </h3>
@@ -279,12 +321,14 @@ export default function MyRequests() {
                           </p>
                           <p>{request.aciklama || "-"}</p>
                         </div>
-<div className={bilgiStili}>
-  <p className="mb-1 font-semibold text-slate-500">
-    Country / City
-  </p>
-  <p>{talep.ulke || "-"}</p>
-</div>
+
+                        <div className={infoStyle}>
+                          <p className="mb-1 font-semibold text-slate-500">
+                            Country / City
+                          </p>
+                          <p>{request.ulke || "-"}</p>
+                        </div>
+
                         <div className={infoStyle}>
                           <p className="mb-1 font-semibold text-slate-500">
                             Budget
@@ -311,38 +355,33 @@ export default function MyRequests() {
                                 key={offer.id}
                                 className="rounded-xl border border-blue-100 bg-blue-50/60 p-4"
                               >
-                                <div className="mb-3 space-y-1 text-sm text-slate-700">
-                                  <p>
-                                    <span className="font-semibold">Price:</span>{" "}
-                                    ₺{offer.fiyat}
+                                <div className="space-y-1 text-sm text-slate-600">
+                                  <p className="font-semibold text-slate-800">
+                                    Price: ₺{offer.fiyat ?? "-"}
                                   </p>
                                   <p>
-                                    <span className="font-semibold">Note:</span>{" "}
-                                    {offer.not || "-"}
+                                    Offered By: {offer.offererName || "Unknown"}
+                                  </p>
+                                  <p>
+                                    Delivery Date: {offer.tarih || "-"}
+                                  </p>
+                                  <p>
+                                    Note: {offer.not || "-"}
                                   </p>
                                 </div>
 
-                                <div className="flex flex-wrap gap-2">
+                                {offer.matchId ? (
                                   <Link
-                                    href={`/en/eslesmeler/tekliflerim/${offer.id}`}
-                                    className="rounded-lg bg-[#12345A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#1b4777]"
+                                    href={`/en/chat/${offer.matchId}`}
+                                    className="mt-3 inline-block rounded-xl bg-[#12345A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1b4777]"
                                   >
-                                    Offer Details
+                                    Go to Chat
                                   </Link>
-
-                                  {offer.matchId ? (
-                                    <Link
-                                      href={`/en/chat/${offer.matchId}`}
-                                      className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700"
-                                    >
-                                      Message
-                                    </Link>
-                                  ) : (
-                                    <span className="self-center text-xs text-slate-500">
-                                      No match has been created yet.
-                                    </span>
-                                  )}
-                                </div>
+                                ) : (
+                                  <span className="mt-3 inline-block text-xs text-slate-500">
+                                    No match has been created yet.
+                                  </span>
+                                )}
                               </li>
                             ))}
                           </ul>
@@ -375,32 +414,27 @@ export default function MyRequests() {
                   {trips.map((trip) => (
                     <li key={trip.id} className={cardStyle}>
                       <div className="border-b border-slate-100 pb-3">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-blue-600">
-                          Trip
-                        </p>
-                        <h3 className="mt-1 text-lg font-bold text-[#12345A]">
+                        <h3 className="text-lg font-bold text-[#12345A]">
                           {trip.kalkis || "-"} → {trip.varis || "-"}
                         </h3>
                       </div>
 
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        <div className={infoStyle}>
-                          <p className="mb-1 font-semibold text-slate-500">
-                            Note
-                          </p>
-                          <p>{trip.not || "-"}</p>
-                        </div>
-
-                        <div className={infoStyle}>
-                          <p className="mb-1 font-semibold text-slate-500">
+                      <div className="rounded-2xl border border-slate-200 bg-white p-5">
+                        <div className="rounded-xl bg-slate-50 p-4">
+                          <p className="mb-1 text-xs text-slate-500">
                             Trip Date
                           </p>
-                          <p>
-                            {trip.tarihOlusturma?.toDate
-                              ? trip.tarihOlusturma
-                                  .toDate()
-                                  .toLocaleDateString("en-GB")
-                              : trip.tarih || "-"}
+                          <p className="font-medium text-slate-800">
+                            {trip.tarih || "-"}
+                          </p>
+                        </div>
+
+                        <div className="mt-3 rounded-xl bg-slate-50 p-4">
+                          <p className="mb-1 text-xs text-slate-500">
+                            Note
+                          </p>
+                          <p className="whitespace-pre-wrap text-slate-800">
+                            {trip.not || "-"}
                           </p>
                         </div>
                       </div>
@@ -421,38 +455,33 @@ export default function MyRequests() {
                                 key={offer.id}
                                 className="rounded-xl border border-blue-100 bg-blue-50/60 p-4"
                               >
-                                <div className="mb-3 space-y-1 text-sm text-slate-700">
-                                  <p>
-                                    <span className="font-semibold">Price:</span>{" "}
-                                    ₺{offer.fiyat}
+                                <div className="space-y-1 text-sm text-slate-600">
+                                  <p className="font-semibold text-slate-800">
+                                    Price: ₺{offer.fiyat ?? "-"}
                                   </p>
                                   <p>
-                                    <span className="font-semibold">Note:</span>{" "}
-                                    {offer.not || "-"}
+                                    Offered By: {offer.offererName || "Unknown"}
+                                  </p>
+                                  <p>
+                                    Delivery Date: {offer.tarih || "-"}
+                                  </p>
+                                  <p>
+                                    Note: {offer.not || "-"}
                                   </p>
                                 </div>
 
-                                <div className="flex flex-wrap gap-2">
+                                {offer.matchId ? (
                                   <Link
-                                    href={`/en/eslesmeler/tekliflerim/${offer.id}`}
-                                    className="rounded-lg bg-[#12345A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#1b4777]"
+                                    href={`/en/chat/${offer.matchId}`}
+                                    className="mt-3 inline-block rounded-xl bg-[#12345A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1b4777]"
                                   >
-                                    Offer Details
+                                    Go to Chat
                                   </Link>
-
-                                  {offer.matchId ? (
-                                    <Link
-                                      href={`/en/chat/${offer.matchId}`}
-                                      className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700"
-                                    >
-                                      Message
-                                    </Link>
-                                  ) : (
-                                    <span className="self-center text-xs text-slate-500">
-                                      No match has been created yet.
-                                    </span>
-                                  )}
-                                </div>
+                                ) : (
+                                  <span className="mt-3 inline-block text-xs text-slate-500">
+                                    No match has been created yet.
+                                  </span>
+                                )}
                               </li>
                             ))}
                           </ul>
@@ -478,3 +507,6 @@ export default function MyRequests() {
     </main>
   );
 }
+
+
+
