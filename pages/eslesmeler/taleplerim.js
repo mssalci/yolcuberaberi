@@ -154,23 +154,9 @@ export default function Taleplerim() {
             })
           );
 
-          let yolculukSahibiAdSoyad = "Bilinmiyor";
-
-          if (yolculukData.kullaniciId) {
-            const kullaniciSnap = await getDoc(
-              doc(db, "kullanicilar", yolculukData.kullaniciId)
-            );
-
-            if (kullaniciSnap.exists()) {
-              yolculukSahibiAdSoyad =
-                kullaniciSnap.data().adSoyad || "Bilinmiyor";
-            }
-          }
-
           yolculuklarArr.push({
             id: yolculukDoc.id,
             ...yolculukData,
-            yolculukSahibiAdSoyad,
             teklifler,
           });
         }
@@ -396,10 +382,7 @@ export default function Taleplerim() {
                   {yolculuklar.map((yolculuk) => (
                     <li key={yolculuk.id} className={kartStili}>
                       <div className="border-b border-slate-100 pb-3">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-blue-600">
-                          Yolculuk
-                        </p>
-                        <h3 className="mt-1 text-lg font-bold text-[#12345A]">
+                        <h3 className="text-lg font-bold text-[#12345A]">
                           {yolculuk.kalkis || "-"} → {yolculuk.varis || "-"}
                         </h3>
                       </div>
@@ -409,24 +392,13 @@ export default function Taleplerim() {
                           Yolculuk Bilgileri
                         </h2>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <div className="bg-slate-50 rounded-xl p-4">
-                            <p className="text-xs text-slate-500 mb-1">
-                              Tarih
-                            </p>
-                            <p className="font-medium text-slate-800">
-                              {yolculuk.tarih || "-"}
-                            </p>
-                          </div>
-
-                          <div className="bg-slate-50 rounded-xl p-4">
-                            <p className="text-xs text-slate-500 mb-1">
-                              Yolculuk Sahibi
-                            </p>
-                            <p className="font-medium text-slate-800">
-                              {yolculuk.yolculukSahibiAdSoyad || "Bilinmiyor"}
-                            </p>
-                          </div>
+                        <div className="bg-slate-50 rounded-xl p-4">
+                          <p className="text-xs text-slate-500 mb-1">
+                            Tarih
+                          </p>
+                          <p className="font-medium text-slate-800">
+                            {yolculuk.tarih || "-"}
+                          </p>
                         </div>
 
                         <div className="bg-slate-50 rounded-xl p-4 mt-3">
