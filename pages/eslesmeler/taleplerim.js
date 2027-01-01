@@ -394,7 +394,7 @@ export default function Taleplerim() {
                         
 
                         <div className="bg-slate-50 rounded-xl p-4">
-                          <p className="text-xs text-slate-500 mb-1">
+                          <p className="text-xs font-semibold text-slate-500 mb-1">
                             Tarih
                           </p>
                           <p className="font-medium text-slate-800">
@@ -403,7 +403,7 @@ export default function Taleplerim() {
                         </div>
 
                         <div className="bg-slate-50 rounded-xl p-4 mt-3">
-                          <p className="text-xs text-slate-500 mb-1">
+                          <p className="text-xs font-semibold text-slate-500 mb-1">
                             Not
                           </p>
                           <p className="text-slate-800 whitespace-pre-wrap">
