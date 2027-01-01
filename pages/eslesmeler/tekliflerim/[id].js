@@ -1,4 +1,3 @@
-
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
 import { auth, db } from "../../../firebase/firebaseConfig";
@@ -20,16 +19,25 @@ export default function TeklifDetay() {
   const [teklifVerenAd, setTeklifVerenAd] = useState("");
   const [yolculukSahibiAd, setYolculukSahibiAd] = useState("");
 
+  const [yukleniyor, setYukleniyor] = useState(true);
+  const [hata, setHata] = useState("");
+
   const todayStr = new Date().toISOString().split("T")[0];
 
   const fetchTeklif = async () => {
     if (!id) return;
 
+    setYukleniyor(true);
+    setHata("");
+
     try {
       const docRef = doc(db, "teklifler", id);
       const docSnap = await getDoc(docRef);
 
-      if (!docSnap.exists()) return;
+      if (!docSnap.exists()) {
+        setHata("Teklif bulunamadı.");
+        return;
+      }
 
       const data = docSnap.data();
 
@@ -102,6 +110,9 @@ export default function TeklifDetay() {
       }
     } catch (error) {
       console.error("Teklif alınırken hata:", error);
+      setHata("Teklif bilgileri yüklenirken bir hata oluştu.");
+    } finally {
+      setYukleniyor(false);
     }
   };
 
@@ -132,11 +143,21 @@ export default function TeklifDetay() {
     }
   };
 
-  if (!teklif) {
+  if (!id || yukleniyor) {
     return (
       <div className="min-h-screen bg-slate-50 p-6">
         <div className="max-w-2xl mx-auto bg-white rounded-2xl p-6 shadow-sm text-slate-600">
           Yükleniyor...
+        </div>
+      </div>
+    );
+  }
+
+  if (hata || !teklif) {
+    return (
+      <div className="min-h-screen bg-slate-50 p-6">
+        <div className="max-w-2xl mx-auto bg-white rounded-2xl p-6 shadow-sm text-red-600">
+          {hata || "Teklif bulunamadı."}
         </div>
       </div>
     );
@@ -293,3 +314,6 @@ export default function TeklifDetay() {
     </div>
   );
 }
+
+
+
