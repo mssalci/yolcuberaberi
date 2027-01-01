@@ -117,8 +117,12 @@ export default function TeklifDetay() {
   };
 
   useEffect(() => {
+  console.log("Teklif detay ID:", id);
+
+  if (router.isReady && id) {
     fetchTeklif();
-  }, [id]);
+  }
+}, [router.isReady, id]);
 
   const handleUpdate = async (e) => {
     e.preventDefault();
