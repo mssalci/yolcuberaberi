@@ -208,8 +208,10 @@ export default function OfferDetails() {
             {relatedRecordType || "Related Listing"}
           </h2>
 
-          {infoRow("Title / Route", relatedTitle)}
-
+          {infoRow(
+  relatedRecordType === "Request" ? "Title" : "Route",
+  relatedTitle
+)}
           {relatedRecord?.aciklama &&
             infoRow("Description", relatedRecord.aciklama)}
 
@@ -220,10 +222,10 @@ export default function OfferDetails() {
             infoRow("Arrival", relatedRecord.varis)}
 
           {relatedRecord?.tarih &&
-            infoRow(
-              "Trip Date",
-              formatDate(relatedRecord.tarih)
-            )}
+  infoRow(
+    relatedRecordType === "Request" ? "Request Date" : "Trip Date",
+    formatDate(relatedRecord.tarih)
+  )}
 
           {relatedRecord?.not &&
             infoRow("Trip Note", relatedRecord.not)}
