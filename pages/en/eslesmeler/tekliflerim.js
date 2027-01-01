@@ -207,7 +207,9 @@ export default function MyOffers() {
                       <p className="mb-1 font-semibold text-slate-500">
                         Request Description
                       </p>
-                      <p>{match.request.aciklama || "-"}</p>
+                      <p
+          className="break-all">{match.request.aciklama || "-"}
+  </p>
                     </div>
                   </>
                 ) : match.type === "trip" && match.trip ? (
