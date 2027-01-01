@@ -409,6 +409,7 @@ export default function Taleplerim() {
                           Yolculuk Bilgileri
                         </h2>
 
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div className="bg-slate-50 rounded-xl p-4">
                             <p className="text-xs text-slate-500 mb-1">
                               Tarih
