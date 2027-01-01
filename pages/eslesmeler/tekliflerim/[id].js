@@ -21,6 +21,7 @@ export default function TeklifDetay() {
 
   const [yukleniyor, setYukleniyor] = useState(true);
   const [hata, setHata] = useState("");
+  const [asama, setAsama] = useState("Başlatılıyor");
 
   const todayStr = new Date().toISOString().split("T")[0];
 
@@ -29,6 +30,7 @@ export default function TeklifDetay() {
 
     setYukleniyor(true);
     setHata("");
+    setAsama("Teklif kaydı okunuyor");
 
     try {
       const docRef = doc(db, "teklifler", id);
@@ -45,11 +47,14 @@ export default function TeklifDetay() {
       setFiyat(data.fiyat?.toString() || "");
       setNot(data.not || "");
       setTarih(data.tarih || "");
-
-      const user = auth.currentUser;
-      setYetkili(!!user && user.uid === data.teklifVerenId);
+      setYetkili(
+        !!auth.currentUser &&
+        auth.currentUser.uid === data.teklifVerenId
+      );
 
       if (data.talepId) {
+        setAsama("Talep kaydı okunuyor");
+
         const talepRef = doc(db, "talepler", data.talepId);
         const talepSnap = await getDoc(talepRef);
 
@@ -59,14 +64,13 @@ export default function TeklifDetay() {
           setIlgiliKayit(talepData);
           setIlgiliKayitTipi("Talep");
           setTalepBaslik(talepData.baslik || "Talep Başlığı");
+        } else {
+          setAsama("Talep kaydı bulunamadı");
         }
       } else if (data.yolculukId) {
-        const yolculukRef = doc(
-          db,
-          "yolculuklar",
-          data.yolculukId
-        );
+        setAsama("Yolculuk kaydı okunuyor");
 
+        const yolculukRef = doc(db, "yolculuklar", data.yolculukId);
         const yolculukSnap = await getDoc(yolculukRef);
 
         if (yolculukSnap.exists()) {
@@ -76,6 +80,8 @@ export default function TeklifDetay() {
           setIlgiliKayitTipi("Yolculuk");
 
           if (yolculukData.kullaniciId) {
+            setAsama("Yolculuk sahibi bilgisi okunuyor");
+
             const sahipRef = doc(
               db,
               "kullanicilar",
@@ -91,9 +97,13 @@ export default function TeklifDetay() {
             }
           }
         }
+      } else {
+        setAsama("Teklifte talepId veya yolculukId bulunamadı");
       }
 
       if (data.teklifVerenId) {
+        setAsama("Teklif veren bilgisi okunuyor");
+
         const kullaniciRef = doc(
           db,
           "kullanicilar",
@@ -108,21 +118,24 @@ export default function TeklifDetay() {
           );
         }
       }
+
+      setAsama("İşlem tamamlandı");
     } catch (error) {
       console.error("Teklif alınırken hata:", error);
-      setHata("Teklif bilgileri yüklenirken bir hata oluştu.");
+      setHata(
+        `Yükleme hatası: ${error.code || ""} ${error.message || ""}`
+      );
+      setAsama("Hata oluştu");
     } finally {
       setYukleniyor(false);
     }
   };
 
   useEffect(() => {
-  console.log("Teklif detay ID:", id);
-
-  if (router.isReady && id) {
-    fetchTeklif();
-  }
-}, [router.isReady, id]);
+    if (router.isReady && id) {
+      fetchTeklif();
+    }
+  }, [router.isReady, id]);
 
   const handleUpdate = async (e) => {
     e.preventDefault();
@@ -147,11 +160,17 @@ export default function TeklifDetay() {
     }
   };
 
-  if (!id || yukleniyor) {
+  if (!router.isReady || yukleniyor) {
     return (
       <div className="min-h-screen bg-slate-50 p-6">
         <div className="max-w-2xl mx-auto bg-white rounded-2xl p-6 shadow-sm text-slate-600">
-          Yükleniyor...
+          <p>Yükleniyor...</p>
+          <p className="mt-3 text-sm text-blue-700">
+            Kontrol aşaması: {asama}
+          </p>
+          <p className="mt-2 text-xs text-slate-400 break-all">
+            Teklif ID: {id || "Henüz alınmadı"}
+          </p>
         </div>
       </div>
     );
@@ -161,7 +180,13 @@ export default function TeklifDetay() {
     return (
       <div className="min-h-screen bg-slate-50 p-6">
         <div className="max-w-2xl mx-auto bg-white rounded-2xl p-6 shadow-sm text-red-600">
-          {hata || "Teklif bulunamadı."}
+          <p>{hata || "Teklif bulunamadı."}</p>
+          <p className="mt-3 text-sm text-slate-600">
+            Son aşama: {asama}
+          </p>
+          <p className="mt-2 text-xs text-slate-400 break-all">
+            Teklif ID: {id || "-"}
+          </p>
         </div>
       </div>
     );
