@@ -296,7 +296,12 @@ export default function Taleplerim() {
                           </p>
                           <p>{talep.aciklama || "-"}</p>
                         </div>
-
+<div className={bilgiStili}>
+  <p className="mb-1 font-semibold text-slate-500">
+    Ülke / Şehir
+  </p>
+  <p>{talep.ulke || "-"}</p>
+</div>
                         <div className={bilgiStili}>
                           <p className="mb-1 font-semibold text-slate-500">
                             Bütçe
