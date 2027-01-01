@@ -1,10 +1,33 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useRouter } from "next/router";
 import Taleplerim from "./taleplerim";
 import Tekliflerim from "./tekliflerim";
 
 export default function EslesmelerPage() {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState("taleplerim");
+
+  useEffect(() => {
+    if (router.isReady) {
+      setActiveTab(
+        router.query.tab === "tekliflerim" ? "tekliflerim" : "taleplerim"
+      );
+    }
+  }, [router.isReady, router.query.tab]);
+
+  const sekmeDegistir = (tab) => {
+    setActiveTab(tab);
+
+    router.push(
+      {
+        pathname: router.pathname,
+        query: { ...router.query, tab },
+      },
+      undefined,
+      { shallow: true }
+    );
+  };
 
   const tabClass = (tab) =>
     `flex-1 px-4 py-3 text-sm font-semibold rounded-xl transition ${
@@ -26,14 +49,14 @@ export default function EslesmelerPage() {
         <div className="bg-white rounded-2xl p-2 shadow-sm mb-6">
           <div className="grid grid-cols-2 gap-2">
             <button
-              onClick={() => setActiveTab("taleplerim")}
+              onClick={() => sekmeDegistir("taleplerim")}
               className={tabClass("taleplerim")}
             >
               Taleplerim
             </button>
 
             <button
-              onClick={() => setActiveTab("tekliflerim")}
+              onClick={() => sekmeDegistir("tekliflerim")}
               className={tabClass("tekliflerim")}
             >
               Tekliflerim
