@@ -184,7 +184,9 @@ export default function Tekliflerim() {
                       <p className="mb-1 font-semibold text-slate-500">
                         Talep Açıklaması
                       </p>
-                      <p>{e.talep.aciklama || "-"}</p>
+                      <p
+          className="break-all">{e.talep.aciklama || "-"}
+</p>
                     </div>
                   </>
                 ) : e.tip === "yolculuk" && e.yolculuk ? (
