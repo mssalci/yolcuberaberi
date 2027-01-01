@@ -1,10 +1,33 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useRouter } from "next/router";
 import Taleplerim from "./taleplerim";
 import Tekliflerim from "./tekliflerim";
 
 export default function MatchesPage() {
-  const [activeTab, setActiveTab] = useState("myRequests");
+  const router = useRouter();
+  const [activeTab, setActiveTab] = useState(null);
+
+  useEffect(() => {
+    if (router.isReady) {
+      setActiveTab(
+        router.query.tab === "myOffers" ? "myOffers" : "myRequests"
+      );
+    }
+  }, [router.isReady, router.query.tab]);
+
+  const sekmeDegistir = (tab) => {
+    setActiveTab(tab);
+
+    router.push(
+      {
+        pathname: router.pathname,
+        query: { ...router.query, tab },
+      },
+      undefined,
+      { shallow: true }
+    );
+  };
 
   const tabClass = (tab) =>
     `flex-1 px-4 py-3 text-sm font-semibold rounded-xl transition ${
@@ -26,14 +49,14 @@ export default function MatchesPage() {
         <div className="bg-white rounded-2xl p-2 shadow-sm mb-6">
           <div className="grid grid-cols-2 gap-2">
             <button
-              onClick={() => setActiveTab("myRequests")}
+              onClick={() => sekmeDegistir("myRequests")}
               className={tabClass("myRequests")}
             >
               My Requests
             </button>
 
             <button
-              onClick={() => setActiveTab("myOffers")}
+              onClick={() => sekmeDegistir("myOffers")}
               className={tabClass("myOffers")}
             >
               My Offers
