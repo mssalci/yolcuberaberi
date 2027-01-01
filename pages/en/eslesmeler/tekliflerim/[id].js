@@ -1,10 +1,9 @@
-
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
-import { auth, db } from "../../../../firebase/firebaseConfig";
+import { auth, db } from "../../../firebase/firebaseConfig";
 import { doc, getDoc, updateDoc } from "firebase/firestore";
 
-export default function OfferDetail() {
+export default function OfferDetails() {
   const router = useRouter();
   const { id } = router.query;
 
@@ -20,26 +19,55 @@ export default function OfferDetail() {
   const [offererName, setOffererName] = useState("");
   const [tripOwnerName, setTripOwnerName] = useState("");
 
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
   const todayStr = new Date().toISOString().split("T")[0];
+
+  const formatDate = (value) => {
+    if (!value) return "-";
+
+    if (typeof value === "string") return value;
+
+    if (value?.toDate) {
+      return value.toDate().toLocaleDateString("en-GB");
+    }
+
+    if (value instanceof Date) {
+      return value.toLocaleDateString("en-GB");
+    }
+
+    return "-";
+  };
 
   const fetchOffer = async () => {
     if (!id) return;
+
+    setLoading(true);
+    setError("");
 
     try {
       const docRef = doc(db, "teklifler", id);
       const docSnap = await getDoc(docRef);
 
-      if (!docSnap.exists()) return;
+      if (!docSnap.exists()) {
+        setError("Offer not found.");
+        return;
+      }
 
       const data = docSnap.data();
 
       setOffer(data);
       setPrice(data.fiyat?.toString() || "");
       setNote(data.not || "");
-      setDate(data.tarih || "");
+      setDate(
+        typeof data.tarih === "string" ? data.tarih : ""
+      );
 
-      const user = auth.currentUser;
-      setAuthorized(!!user && user.uid === data.teklifVerenId);
+      setAuthorized(
+        !!auth.currentUser &&
+        auth.currentUser.uid === data.teklifVerenId
+      );
 
       if (data.talepId) {
         const requestRef = doc(db, "talepler", data.talepId);
@@ -97,12 +125,19 @@ export default function OfferDetail() {
       }
     } catch (error) {
       console.error("Error fetching offer:", error);
+      setError(
+        `Loading error: ${error.code || ""} ${error.message || ""}`
+      );
+    } finally {
+      setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchOffer();
-  }, [id]);
+    if (router.isReady && id) {
+      fetchOffer();
+    }
+  }, [router.isReady, id]);
 
   const handleUpdate = async (e) => {
     e.preventDefault();
@@ -119,7 +154,7 @@ export default function OfferDetail() {
         tarih: date || "",
       });
 
-      alert("Offer updated.");
+      alert("Offer updated successfully.");
       fetchOffer();
     } catch (error) {
       console.error("Error updating offer:", error);
@@ -127,11 +162,21 @@ export default function OfferDetail() {
     }
   };
 
-  if (!offer) {
+  if (!router.isReady || loading) {
     return (
       <div className="min-h-screen bg-slate-50 p-6">
         <div className="max-w-2xl mx-auto bg-white rounded-2xl p-6 shadow-sm text-slate-600">
-          Loading...
+          <p>Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !offer) {
+    return (
+      <div className="min-h-screen bg-slate-50 p-6">
+        <div className="max-w-2xl mx-auto bg-white rounded-2xl p-6 shadow-sm text-red-600">
+          <p>{error || "Offer not found."}</p>
         </div>
       </div>
     );
@@ -143,10 +188,10 @@ export default function OfferDetail() {
       ? `${relatedRecord?.kalkis || ""} → ${relatedRecord?.varis || ""}`
       : requestTitle || "-");
 
-  const infoRow = (label, value) => (
+  const infoRow = (title, value) => (
     <div className="py-2 border-b border-slate-100 last:border-0">
       <p className="text-xs font-medium text-slate-500 mb-1">
-        {label}
+        {title}
       </p>
       <p className="text-sm font-medium text-slate-800 whitespace-pre-wrap break-words">
         {value}
@@ -160,13 +205,13 @@ export default function OfferDetail() {
         <div className="bg-[#12345A] text-white rounded-2xl p-6 mb-6 shadow-sm">
           <h1 className="text-2xl font-bold">Offer Details</h1>
           <p className="text-blue-100 text-sm mt-2">
-            Offer and related record information
+            Offer and related listing information
           </p>
         </div>
 
         <div className="bg-white rounded-2xl p-5 sm:p-6 shadow-sm mb-6">
           <h2 className="text-lg font-bold text-[#12345A] mb-4">
-            {relatedRecordType || "Related Record"}
+            {relatedRecordType || "Related Listing"}
           </h2>
 
           {infoRow("Title / Route", relatedTitle)}
@@ -178,21 +223,30 @@ export default function OfferDetail() {
             infoRow("Departure", relatedRecord.kalkis)}
 
           {relatedRecord?.varis &&
-            infoRow("Destination", relatedRecord.varis)}
+            infoRow("Arrival", relatedRecord.varis)}
 
           {relatedRecord?.tarih &&
-            infoRow("Trip Date", relatedRecord.tarih)}
+            infoRow(
+              "Trip Date",
+              formatDate(relatedRecord.tarih)
+            )}
 
           {relatedRecord?.not &&
             infoRow("Trip Note", relatedRecord.not)}
 
-          {infoRow("Offer Provider", offererName || "-")}
+          {infoRow("Offered By", offererName || "-")}
 
           {relatedRecordType === "Trip" &&
-            infoRow("Trip Owner", tripOwnerName || "-")}
+            infoRow(
+              "Trip Owner",
+              tripOwnerName || "-"
+            )}
 
           {offer.tarih &&
-            infoRow("Delivery Date", offer.tarih)}
+            infoRow(
+              "Delivery Date",
+              formatDate(offer.tarih)
+            )}
 
           {offer.kalkisUlke &&
             infoRow("Departure Country", offer.kalkisUlke)}
@@ -201,7 +255,10 @@ export default function OfferDetail() {
             infoRow("Destination Country", offer.varisUlke)}
 
           {offer.tahminiTarih &&
-            infoRow("Estimated Arrival Date", offer.tahminiTarih)}
+            infoRow(
+              "Estimated Arrival Date",
+              formatDate(offer.tahminiTarih)
+            )}
 
           {offer.fiyat !== undefined &&
             infoRow("Offer Price", `₺${offer.fiyat}`)}
@@ -223,7 +280,7 @@ export default function OfferDetail() {
                 Edit Offer
               </h2>
               <p className="text-sm text-slate-500 mt-1">
-                You can update your offer information.
+                You can update your offer details.
               </p>
             </div>
 
@@ -282,3 +339,5 @@ export default function OfferDetail() {
     </div>
   );
 }
+
+
