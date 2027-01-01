@@ -266,9 +266,7 @@ export default function MyRequests() {
                   {requests.map((request) => (
                     <li key={request.id} className={cardStyle}>
                       <div className="border-b border-slate-100 pb-3">
-                        <p className="text-xs font-semibold uppercase tracking-wide text-blue-600">
-                          Request
-                        </p>
+                      
                         <h3 className="mt-1 text-lg font-bold text-[#12345A]">
                           {request.baslik || "-"}
                         </h3>
