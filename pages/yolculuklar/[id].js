@@ -233,7 +233,7 @@ export default function YolculukDetay() {
 
       if (!teklifSnapshot.empty) {
         alert(
-          "Zaten başka bir talep veya yolculuğa teklif verdiniz. Yeni teklif veremezsiniz."
+          "Sadece bir talep veya yolculuğa teklif verebilirsiniz.Daha fazlası için lütfen premium üyelik edinin."
         );
         return;
       }
